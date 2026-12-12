@@ -123,7 +123,7 @@ canvas{display:block;width:100%;height:100%}
       <button class="freezebtn" id="freezeBtn" hidden>Freeze time</button>
       <div class="over" id="ovReady">
         <h2>Ready, pilot?</h2>
-        <p>Dodge the rocks, grab crystals, survive your friends' events and pick a perk every 40 seconds. Your perks stay with you through every zone. In Story mode a boss waits at 3,000, and five bosses stand between you and Brazil.</p>
+        <p>Dodge the rocks, grab crystals, survive your friends' events and pick a perk every 40 seconds. Your perks stay with you through every zone. In Story mode a boss waits at 3,000, and six bosses wait along the way.</p>
         <div class="modes" id="modePick"></div>
         <button class="go" id="startBtn">Launch</button>
         <div class="hub"><span class="coins" id="coinCount">0</span><button class="ghost" id="hubMis">Missions</button><button class="ghost" id="hubShop">Shop</button></div>
@@ -289,7 +289,7 @@ const EVENTS=[
 ];
 const POOL=EVENTS.filter(e=>e.on&&!e.dream),DREAM_POOL=EVENTS.filter(e=>e.on&&e.dream);
 const MAX_PLANES=3;
-const KILLER={peach:"Chloe's peach",pit:'a peach pit',juice:'a splash of peach juice',hole:'the black hole',luca:'Luca the auditor',grenade:'a dream grenade',sheep:'a counting sheep',clock:'an alarm clock',audit:'an audit question',f16:"Victor's F-16",xmas:"Santa's sleigh",laser:"the souvenir seller's laser beam",lzr:'a laser pointer',seller:'the souvenir seller',squad:'the F-16 squadron',bmw:"Ce'zen's BMW",ufo:'the Mothership',kraken:'the Space Kraken',tentacle:'a kraken tentacle',golem:'the Rock Golem',hubcap:'a flying hubcap',oil:'an oil slick',cone:'a traffic cone',drone:'an alien drone',plasma:'a plasma bolt',ink:'a blob of kraken ink',sucker:'a kraken sucker',boulder:'a boulder',rockbit:'a rock shard',vbomb:"one of Victor's bombs",sec:'airport security',scan:'the metal detector',bag:'a suitcase on the baggage belt',liquid:'a confiscated bottle',harvester:'an organ harvester',dobbit:'the organ harvesters (they got Dobbit)',gift:'an exploding present',cane:'a candy cane',snowball:'a snowball',deer:'a reindeer',icicle:'an icicle',jetbullet:"Victor's F-16 guns",rocket:"a rocket from Victor's F-16",justine:'Justine',shard:'a star shard',ring:'a gravity wave',mine:'a homing mine',wall:'a laser wall',comet:'a comet',dad:'Dad',worker:"one of Rossi's workers",wrench:'a flying wrench',truck:"Rossi's truck",mom:'Vanessa',code:"a chunk of Cedric's code",rock:'an asteroid',nado:'a shitnado',plane:'an ASL plane',moto:"Matthias' motorbike",bert:'Bert sprinting after a critter',hack:"a chunk of Cedric's code",booger:'a booger comet',disco:'a disco ball'};
+const KILLER={peach:"Chloe's peach",pit:'a peach pit',juice:'a splash of peach juice',hole:'the black hole',luca:'Luca the auditor',grenade:'a dream grenade',sheep:'a counting sheep',clock:'an alarm clock',audit:'an audit question',f16:"Victor's F-16",xmas:"Santa's sleigh",gang:'the organ harvester gang',mg:'a minigun bullet',cooler:'an exploding organ cooler',laser:"the souvenir seller's laser beam",lzr:'a laser pointer',seller:'the souvenir seller',squad:'the F-16 squadron',bmw:"Ce'zen's BMW",ufo:'the Mothership',kraken:'the Space Kraken',tentacle:'a kraken tentacle',golem:'the Rock Golem',hubcap:'a flying hubcap',oil:'an oil slick',cone:'a traffic cone',drone:'an alien drone',plasma:'a plasma bolt',ink:'a blob of kraken ink',sucker:'a kraken sucker',boulder:'a boulder',rockbit:'a rock shard',vbomb:"one of Victor's bombs",sec:'airport security',scan:'the metal detector',bag:'a suitcase on the baggage belt',liquid:'a confiscated bottle',harvester:'an organ harvester',dobbit:'the organ harvesters (they got Dobbit)',gift:'an exploding present',cane:'a candy cane',snowball:'a snowball',deer:'a reindeer',icicle:'an icicle',jetbullet:"Victor's F-16 guns",rocket:"a rocket from Victor's F-16",justine:'Justine',shard:'a star shard',ring:'a gravity wave',mine:'a homing mine',wall:'a laser wall',comet:'a comet',dad:'Dad',worker:"one of Rossi's workers",wrench:'a flying wrench',truck:"Rossi's truck",mom:'Vanessa',code:"a chunk of Cedric's code",rock:'an asteroid',nado:'a shitnado',plane:'an ASL plane',moto:"Matthias' motorbike",bert:'Bert sprinting after a critter',hack:"a chunk of Cedric's code",booger:'a booger comet',disco:'a disco ball'};
 const EV_GAP_MIN=5,EV_GAP_MAX=10; // quiet break between events, in seconds
 const EV_EVERY=15,EV_HAZ_START=4.2,EV_HAZ_LEN=6.5; // texts get 1 s more to read before the hazards start
 
@@ -588,11 +588,12 @@ const ZONE={
   3:{name:'Back in space',        l2:1,combos:1,extra:1},
   4:{name:"Victor's lucid dreams",l2:1,combos:0,extra:0},
   5:{name:'Awake',                l2:1,combos:1,extra:1},
-  6:{name:'Brazil',               l2:1,combos:1,extra:0}
+  6:{name:'Brazil',               l2:1,combos:1,extra:0},
+  7:{name:'Back to space',        l2:1,combos:1,extra:1}
 };
-const ZONE_TXT={2:["INSIDE CHLOE'S PEACH",'Tadpoles everywhere. Events are level 2.'],3:['BACK IN SPACE','Event combos, mines, laser walls, comets.'],4:["VICTOR'S LUCID DREAMS",'Grenades, sheep and alarm clocks.'],5:['YOU WOKE UP','The map is back to normal.'],6:['YOU TOOK THE SAME PLANE AS DOBBIT','PROTECT DOBBIT FROM THE ORGAN HARVESTERS']};
-const ZCOL={2:'#ff7aa8',3:'#8fe6ff',4:'#b9a3ff',5:'#5ad1c4',6:'#ffdf00'};
-const BOSS_AT={1:{at:3000,kind:'peach'},2:{at:7000,kind:'stef'},3:{at:11000,kind:'hole'},4:{at:17000,kind:'luca'},5:{at:24000,kind:'sec'}};
+const ZONE_TXT={2:["INSIDE CHLOE'S PEACH",'Tadpoles everywhere. Events are level 2.'],3:['BACK IN SPACE','Event combos, mines, laser walls, comets.'],4:["VICTOR'S LUCID DREAMS",'Grenades, sheep and alarm clocks.'],5:['YOU WOKE UP','The map is back to normal.'],6:['YOU TOOK THE SAME PLANE AS DOBBIT','PROTECT DOBBIT FROM THE ORGAN HARVESTERS'],7:['BACK TO SPACE','Dobbit is safe. Mines, walls and comets are back.']};
+const ZCOL={2:'#ff7aa8',3:'#8fe6ff',4:'#b9a3ff',5:'#5ad1c4',6:'#ffdf00',7:'#8fe6ff'};
+const BOSS_AT={1:{at:3000,kind:'peach'},2:{at:7000,kind:'stef'},3:{at:11000,kind:'hole'},4:{at:17000,kind:'luca'},5:{at:24000,kind:'sec'},6:{at:28000,kind:'gang'}};
 const WAKE_AT=17000;
 let zone=1,zt=0,st=0,boss=null,mines=[],dream=[],grenT=5,sheepT=9,clockT=7,walls=[],comets=[],cmarks=[],mineT=10,wallT=16,cometT=12,ev2=null,goldEv=null,toasts=[],freezeT=0,freezeUsed=0,runPerks=0,lastScore=0,darkFlash=0,flashT=4,zoneBanner=null;
 const Z=()=>ZONE[zone];
@@ -973,6 +974,7 @@ function startBoss(kind){startBoss0(kind);if(HPM!==1)for(const w of boss.wps){w.
 function startBoss0(kind){
   for(const r of rocks)burst(r.x,r.y,'#9b8b7d',6,120);
   rocks=[];haz=[];mines=[];dream=[];walls=[];comets=[];cmarks=[];ev=null;ev2=null;rossi=null;bullets=[];goldEv=null;evWasBusy=0;fireT=0;
+  if(kind==='gang'){harv=[];zshots=[]}
   if(isNewBoss(kind)){startNewBoss(kind);return}
   if(kind==='peach')boss={kind,ph:'intro',pt:0,x:W/2,y:-150,ty:140,R:88,a1:2,a2:5,name:"Chloe's peach",col:'#ff7aa8',intro:4,
     wps:[[-46,-10],[46,-10],[-24,40],[24,40]].map(([dx,dy])=>({dx,dy,hp:15,max:15,fl:0})),lines:[['FIGHT WITH CHLOE','TO ENTER HER PEACH']]};
@@ -1457,20 +1459,21 @@ function startNewBoss(kind){boss=Object.assign({kind,ph:'intro',pt:0},NB[kind]()
 const isNewBoss=k=>!!NB[k];
 function nbWpPos(w){
   const b=boss;
-  if(b.kind==='squad')return{x:w.x,y:w.y};
+  if(b.kind==='squad'||b.kind==='gang')return{x:w.x,y:w.y};
   if(b.kind==='bmw'){const c=Math.cos(b.rot),s=Math.sin(b.rot);return{x:b.x+w.dx*c-w.dy*s,y:b.y+w.dx*s+w.dy*c}}
   return{x:b.x+w.dx,y:b.y+w.dy};
 }
-function nbHitR(w){const k=boss.kind;return k==='squad'?(w.big?30:25):k==='golem'?(w.core?26:22):k==='bmw'?13:k==='kraken'?(w===boss.wps[2]?20:17):20}
+function nbHitR(w){const k=boss.kind;return k==='gang'?(w.lead?22:18):k==='squad'?(w.big?30:25):k==='golem'?(w.core?26:22):k==='bmw'?13:k==='kraken'?(w===boss.wps[2]?20:17):20}
 function updNewBoss(b,dt){
   if(b.ph==='intro'){
     if(b.kind==='squad'){for(const [i,w] of b.wps.entries()){w.x+=(W/2+(i-1)*140-w.x)*dt*1.5;w.y+=(80+i*45-w.y)*dt*1.5}}
+    else if(b.kind==='gang'){for(const w of b.wps){w.x+=(W/2+w.dx*.92-w.x)*dt*1.5;w.y+=((w.lead?112:132)-w.y)*dt*1.5}}
     else b.y+=(b.ty-b.y)*Math.min(1,dt*1.4);
     if(b.pt>=b.intro){b.ph='fight';b.pt=0}return;
   }
   if(b.ph==='dying'){b.warn=0;if(Math.random()<.6)burst(b.x+rnd(-150,150),b.y+rnd(-40,60),Math.random()<.5?b.col:'#ffffff',8,190);shake=.15;if(b.pt>1.6){b.ph='exit';b.pt=0}return}
-  if(b.ph==='exit'){if(b.pt>=1.2)bossDone(0,b.kind);return}
-  ({squad:updSquad,bmw:updBmw,ufo:updUfo,kraken:updKraken,golem:updGolem})[b.kind](b,dt);
+  if(b.ph==='exit'){if(b.pt>=1.2)bossDone(b.kind==='gang'?7:0,b.kind);return}
+  ({squad:updSquad,bmw:updBmw,ufo:updUfo,kraken:updKraken,golem:updGolem,gang:updGang})[b.kind](b,dt);
 }
 /* --- 1. F-16 squadron: Carol Jane, then Ilona, then Victor --- */
 function updSquad(b,dt){
@@ -1648,16 +1651,16 @@ function drawGolem(b){
 }
 function drawNewBoss(b){
   if(b.ph==='exit'){cx.globalAlpha=Math.max(0,1-b.pt/1.2)}
-  ({squad:drawSquad,bmw:drawBmw,ufo:drawUfo,kraken:drawKraken,golem:drawGolem})[b.kind](b);
+  ({squad:drawSquad,bmw:drawBmw,ufo:drawUfo,kraken:drawKraken,golem:drawGolem,gang:drawGang})[b.kind](b);
   cx.globalAlpha=1;
 }
 /* --- their projectiles --- */
-const NB_HAZ=['hubcap','oil','cone','drone','plasma','ink','sucker','boulder','rockbit','vbomb'];
+const NB_HAZ=['hubcap','oil','cone','drone','plasma','ink','sucker','boulder','rockbit','vbomb','mg','cooler'];
 function updNbHaz(h,dt){
   if(!NB_HAZ.includes(h.kind))return false;
   h.a+=dt;
   if(h.kind==='drone'){h.life-=dt;const dx=ship.x-h.x,dy=ship.y-h.y,d=Math.hypot(dx,dy)||1;h.vx+=dx/d*170*dt;h.vy+=dy/d*170*dt;const sp=Math.hypot(h.vx,h.vy);if(sp>115){h.vx*=115/sp;h.vy*=115/sp}if(h.life<=0){h.dead=1;burst(h.x,h.y,'#39ff6a',10,120)}}
-  if(h.kind==='boulder'||h.kind==='vbomb'){h.fuse-=dt;if(h.fuse<=0){h.dead=1;const n=h.kind==='boulder'?5:6,col=h.kind==='boulder'?'#8a7464':'#ff7a1a';burst(h.x,h.y,col,16,180);for(let i=0;i<n;i++){const a=i/n*Math.PI*2+.3;haz.push({kind:'rockbit',x:h.x,y:h.y,vx:Math.cos(a)*200,vy:Math.sin(a)*200,r:6,a:0,c:col})}}}
+  if(h.kind==='boulder'||h.kind==='vbomb'||h.kind==='cooler'){h.fuse-=dt;if(h.fuse<=0){h.dead=1;const n=h.kind==='boulder'?5:6,col=h.kind==='boulder'?'#8a7464':h.kind==='cooler'?'#ff3d3d':'#ff7a1a';burst(h.x,h.y,col,16,180);for(let i=0;i<n;i++){const a=i/n*Math.PI*2+.3;haz.push({kind:'rockbit',x:h.x,y:h.y,vx:Math.cos(a)*200,vy:Math.sin(a)*200,r:6,a:0,c:col})}}}
   h.x+=h.vx*dt;h.y+=h.vy*dt;
   return true;
 }
@@ -1673,6 +1676,8 @@ function drawNbHaz(h){
     case 'sucker':cx.fillStyle='#e7b8ff';cx.beginPath();cx.arc(0,0,6,0,Math.PI*2);cx.fill();cx.fillStyle='#8a3fc4';cx.beginPath();cx.arc(0,0,3,0,Math.PI*2);cx.fill();break;
     case 'boulder':cx.rotate(h.a*3);cx.fillStyle=h.fuse<.35&&Math.floor(h.fuse*14)%2?'#ffd35a':'#7a6a5c';cx.beginPath();for(let i=0;i<7;i++){const a=i/7*Math.PI*2,rr=16*(i%2?.85:1);cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}cx.closePath();cx.fill();cx.strokeStyle='#ff9a3c';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(-6,-4);cx.lineTo(3,2);cx.lineTo(8,-5);cx.stroke();break;
     case 'rockbit':cx.rotate(h.a*8);cx.fillStyle=h.c||'#8a7464';cx.fillRect(-5,-5,10,10);break;
+    case 'mg':cx.rotate(Math.atan2(h.vy,h.vx));cx.fillStyle='#ffd35a';cx.fillRect(-6,-1.5,12,3);cx.fillStyle='#ffffff';cx.fillRect(2,-1,4,2);break;
+    case 'cooler':cx.rotate(Math.sin(h.a*8)*.3);cx.fillStyle=h.fuse<.35&&Math.floor(h.fuse*14)%2?'#ffd35a':'#e9edf7';cx.fillRect(-10,-8,20,16);cx.fillStyle='#ff3d3d';cx.fillRect(-2,-6,4,12);cx.fillRect(-6,-2,12,4);cx.fillStyle='#3a4256';cx.fillRect(-6,-11,12,3);break;
     case 'vbomb':cx.fillStyle='#2c3320';cx.beginPath();cx.ellipse(0,0,5,9,0,0,Math.PI*2);cx.fill();cx.fillStyle=Math.floor(h.fuse*10)%2?'#ff3d3d':'#ffd35a';cx.beginPath();cx.arc(0,-8,2.5,0,Math.PI*2);cx.fill();break;
   }
   cx.restore();
@@ -1732,6 +1737,49 @@ function drawLaserBanner(){
     lines.forEach((l,i)=>{const s=l.slice(0,Math.max(0,left));left-=l.length;cx.fillText(s,bx+16,by+36+i*24,bw-32)});cx.textAlign='start';
   }
   if(evClock>=EV_HAZ_START-.3&&Math.floor(evClock*6)%2===0)pill(ev.warn,W/2,EV_HAZ_START+.6>evClock?82+44+4*24+22:100,'#39ff6a');
+}
+
+/* ---------- Story boss 6 (28,000, Brazil): the organ harvester gang with miniguns ---------- */
+NB.gang=()=>({name:'Organ harvester gang',col:'#ffdf00',x:W/2,y:96,intro:4.5,lines:[['LETS KILL ALL THOSE','ORGAN HARVESTERS']],
+  wps:[-160,-80,0,80,160].map((dx,i)=>({dx,lead:i===2,hp:i===2?30:16,max:i===2?30:16,fl:0,x:W/2+dx,y:-50-i*24,ph:i*1.3,gun:{st:'idle',t:1+i*.6,ang:Math.PI/2,f:0}})),bombT:4});
+function updGang(b,dt){
+  const alive=b.wps.filter(w=>w.hp>0),rage=bossHpLeft()<bossHpMax()*.5;
+  for(const w of alive){const tx=W/2+w.dx*.92+Math.sin(b.pt*.8+w.ph)*28,ty=(w.lead?112:132)+Math.sin(b.pt*1.2+w.ph)*10;w.x+=(tx-w.x)*Math.min(1,dt*3);w.y+=(ty-w.y)*Math.min(1,dt*3)}
+  const firing=alive.filter(w=>w.gun.st!=='idle').length,maxFire=rage?3:2;
+  for(const w of alive){const g=w.gun,aim=Math.atan2(ship.y-w.y,ship.x-w.x);
+    if(g.st==='idle'){g.t-=dt;g.ang+=(Math.PI/2-g.ang)*Math.min(1,dt*2);if(g.t<=0&&firing<maxFire&&!w.lead){g.st='spin';g.t=.8}else if(g.t<=0)g.t=rnd(.4,1)}
+    else if(g.st==='spin'){g.t-=dt;g.ang=aim;if(g.t<=0){g.st='fire';g.t=rage?1.5:1.25;g.f=0}}
+    else{g.t-=dt;let d=aim-g.ang;d=Math.atan2(Math.sin(d),Math.cos(d));g.ang+=Math.max(-.65*dt,Math.min(.65*dt,d)); // sweeps after you, but slower than you can fly
+      g.f-=dt;if(g.f<=0){g.f=.07;const a=g.ang+rnd(-.05,.05);haz.push({kind:'mg',x:w.x+Math.cos(g.ang)*22,y:w.y+Math.sin(g.ang)*22,vx:Math.cos(a)*440,vy:Math.sin(a)*440,r:3.5,a:0})}
+      if(g.t<=0){g.st='idle';g.t=rnd(1.4,2.8)}}
+  }
+  const lead=b.wps.find(w=>w.lead&&w.hp>0);
+  if(lead){b.bombT-=dt;if(b.bombT<=0){b.bombT=rage?3:4;const a=Math.atan2(ship.y-lead.y,ship.x-lead.x);haz.push({kind:'cooler',x:lead.x,y:lead.y+16,vx:Math.cos(a)*160,vy:Math.sin(a)*160,r:10,a:0,fuse:rnd(1.1,1.5)})}
+    // the boss joins the minigun fire once his crew is down
+    if(alive.length<=2&&lead.gun.st==='idle'&&lead.gun.t<=0){lead.gun.st='spin';lead.gun.t=.8}}
+  for(const w of alive)if(Math.hypot(ship.x-w.x,ship.y-w.y)<(w.lead?24:20)+ship.r*.5){if(shipHit('gang',null))return}
+}
+function drawGang(b){
+  for(const w of b.wps){if(w.hp<=0)continue;const g=w.gun;
+    if(g.st==='spin'){cx.strokeStyle=`rgba(255,61,61,${Math.floor(g.t*14)%2?.7:.3})`;cx.lineWidth=1.5;cx.setLineDash([5,6]);cx.beginPath();cx.moveTo(w.x,w.y);cx.lineTo(w.x+Math.cos(g.ang)*700,w.y+Math.sin(g.ang)*700);cx.stroke();cx.setLineDash([])}
+    cx.save();cx.translate(w.x,w.y);const k=w.lead?1.55:1.3;cx.scale(k,k);
+    cx.strokeStyle='#16161c';cx.lineWidth=3;cx.beginPath();cx.moveTo(-3,6);cx.lineTo(-4,14);cx.moveTo(3,6);cx.lineTo(4,14);cx.stroke();
+    cx.fillStyle=w.fl>0?'#ffffff':(w.lead?'#16161c':'#1d3a7a');cx.fillRect(-8,-10,16,17); // tracksuit (boss in a black suit)
+    cx.fillStyle=w.lead?'#ffdf00':'#ffdf00';cx.fillRect(-8,-2,16,2);
+    cx.fillStyle='#c68a5e';cx.beginPath();cx.arc(0,-16,6,0,Math.PI*2);cx.fill();
+    cx.fillStyle='#8fe6ff';cx.fillRect(-4,-15,8,5); // surgical mask
+    cx.fillStyle='#16161c';cx.fillRect(-6,-20,12,3); // sunglasses
+    if(w.lead){cx.fillStyle='#ffdf00';cx.fillRect(-7,-25,14,4)}else{cx.fillStyle='#002776';cx.fillRect(-7,-24,14,4)} // gold cap / blue bandana
+    cx.restore();
+    // the minigun
+    cx.save();cx.translate(w.x,w.y);cx.rotate(g.ang);
+    cx.fillStyle='#3a4256';cx.fillRect(4,-5,10,10);cx.fillStyle='#7d869c';for(const o of [-4,-1.3,1.3,4])cx.fillRect(12,o-1,16,2);
+    if(g.st==='fire'&&Math.random()<.7){cx.fillStyle='#ffd35a';cx.beginPath();cx.moveTo(28,-5);cx.lineTo(38+Math.random()*6,0);cx.lineTo(28,5);cx.closePath();cx.fill()}
+    if(g.st==='spin'){cx.fillStyle='rgba(255,122,26,.8)';cx.beginPath();cx.arc(26,0,3,0,Math.PI*2);cx.fill()}
+    cx.restore();
+    if(w.lead){cx.font='700 12px "Chakra Petch",sans-serif';cx.textAlign='center';cx.textBaseline='bottom';cx.fillStyle='#ffdf00';cx.fillText('Gang boss',w.x,w.y-44);cx.textAlign='start'}
+    if(b.ph==='fight'){cx.strokeStyle='#fff3c4';cx.lineWidth=2;cx.beginPath();cx.arc(w.x,w.y-4,w.lead?34:28,-Math.PI/2,-Math.PI/2+Math.PI*2*w.hp/w.max);cx.stroke()}
+  }
 }
 
 /* ---------- boss 4: Luca the auditor (shoots audit questions, then shuts the dream down) ---------- */
@@ -2071,7 +2119,7 @@ const Music=(()=>{
   }
   function sting(){if(!on||!ac)return;const n=ac.currentTime+.05;[64,60,57,52].forEach((m,j)=>tone(master,n+j*.13,m,.22,'square',.12,2200))}
   function toggle(){on=!on;ls.set('sd_music',on?'on':'off');if(on){if(state==='play')start()}else stop();return on}
-  function setZone(z){const m={1:[128,0],2:[142,3],3:[134,-2],4:[112,-5],5:[132,0],6:[140,4]}[z]||[128,0];SPB=60/m[0]/4;TR=m[1]}
+  function setZone(z){const m={1:[128,0],2:[142,3],3:[134,-2],4:[112,-5],5:[132,0],6:[140,4],7:[136,-2]}[z]||[128,0];SPB=60/m[0]/4;TR=m[1]}
   return {start,stop,setDark,sting,toggle,setZone,get on(){return on}};
 })();
 const eventActive=()=>!!(ev||ev2||boss||rossi||haz.some(h=>h.kind==='moto'||h.kind==='bert'||h.kind==='mom'||h.kind==='worker'||h.kind==='truck'||h.kind==='f16'||h.kind==='seller'));
@@ -2216,7 +2264,7 @@ function update(dt){
   gems=gems.filter(g=>!g.hit&&g.y<H+20);
   for(const s of shields){if(Math.hypot(s.x-ship.x,s.y-ship.y)<ship.r+14){s.hit=1;ship.shield=1;burst(s.x,s.y,'#8fe6ff',16,160)}}
   shields=shields.filter(s=>!s.hit&&s.y<H+20);
-  const hitCol={mine:'#ff2a3a',comet:'#9fe8ff',pit:'#8a4b2a',juice:'#ffaa78',shard:'#ffd35a',worker:'#ff7a1a',wrench:'#c7ccd8',truck:'#ff2a3a',mom:'#c2456b',code:'#39ff6a',bert:'#3ddc84',rock:'#9b8b7d',nado:'#8a5a2b',plane:'#4f8dff',moto:'#ff8a1f',booger:'#7bd35a',disco:'#d9e1ff',audit:'#e8c46a',f16:'#9fb3c8',jetbullet:'#ffd35a',rocket:'#ff7a1a',grenade:'#ff7a1a',sheep:'#ffffff',clock:'#e74c3c',gift:'#e23b3b',cane:'#ffffff',snowball:'#ffffff',deer:'#8a5a2b',icicle:'#bfe9ff',xmas:'#e23b3b',bag:'#d9a21e',liquid:'#8fe6ff',sec:'#4f8dff',lzr:'#39ff6a',seller:'#ff7a1a',laser:'#39ff6a',hubcap:'#c9ced9',oil:'#16161c',cone:'#ff7a1a',drone:'#39ff6a',plasma:'#b6ff3a',ink:'#1a0f24',sucker:'#e7b8ff',boulder:'#8a7464',rockbit:'#8a7464',vbomb:'#ff7a1a'};
+  const hitCol={mine:'#ff2a3a',comet:'#9fe8ff',pit:'#8a4b2a',juice:'#ffaa78',shard:'#ffd35a',worker:'#ff7a1a',wrench:'#c7ccd8',truck:'#ff2a3a',mom:'#c2456b',code:'#39ff6a',bert:'#3ddc84',rock:'#9b8b7d',nado:'#8a5a2b',plane:'#4f8dff',moto:'#ff8a1f',booger:'#7bd35a',disco:'#d9e1ff',audit:'#e8c46a',f16:'#9fb3c8',jetbullet:'#ffd35a',rocket:'#ff7a1a',grenade:'#ff7a1a',sheep:'#ffffff',clock:'#e74c3c',gift:'#e23b3b',cane:'#ffffff',snowball:'#ffffff',deer:'#8a5a2b',icicle:'#bfe9ff',xmas:'#e23b3b',bag:'#d9a21e',liquid:'#8fe6ff',sec:'#4f8dff',lzr:'#39ff6a',seller:'#ff7a1a',laser:'#39ff6a',hubcap:'#c9ced9',oil:'#16161c',cone:'#ff7a1a',drone:'#39ff6a',plasma:'#b6ff3a',ink:'#1a0f24',sucker:'#e7b8ff',boulder:'#8a7464',rockbit:'#8a7464',vbomb:'#ff7a1a',mg:'#ffd35a',cooler:'#ff3d3d'};
   for(const r of rocks.concat(haz,mines,comets)){
     const kind=r.kind||'rock',cy=kind==='nado'?r.y-4:r.y;
     const hit=kind==='moto'?motoHit(r):kind==='bert'?(r.phase!=='appear'&&Math.hypot(r.x-ship.x,r.y-ship.y)<r.r+ship.r*.8):kind==='worker'?(r.hp>0&&r.phase!=='flee'&&Math.hypot(r.x-ship.x,r.y-ship.y)<r.r+ship.r*.8):kind==='truck'?(Math.abs(ship.x-r.x)<58+ship.r*.6&&Math.abs(ship.y-r.y)<20+ship.r*.6):kind==='mom'?(r.phase!=='leave'&&Math.hypot(r.x-ship.x,r.y-4-ship.y)<r.r+ship.r*.8):Math.hypot(r.x-ship.x,cy-ship.y)<r.r*.82+ship.r*.8;
