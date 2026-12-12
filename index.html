@@ -767,10 +767,10 @@ function updHole(b,dt){
     ship.x+=dx/d*pull*dt;ship.y+=dy/d*pull*dt;
     if(d<34+ship.r*.5){shipHit('hole',null);if(state!=='play')return}
     const rage=bossHpLeft()<bossHpMax()*.5?.75:1;
-    b.ringT-=dt;if(b.ringT<=0){b.ringT=3.3*rage;b.rings.push({r:40,gap:rnd(0,Math.PI*2),gw:1})}
+    b.ringT-=dt;if(b.ringT<=0){b.ringT=3.3*rage;b.rings.push({r:40,gap:Math.PI/2+rnd(-.7,.7),gw:1.15})}
     b.shardT-=dt;if(b.shardT<=0){b.shardT=2.1*rage;const al=b.wps.filter(w=>w.hp>0);if(al.length){const p=wpPos(al[Math.floor(Math.random()*al.length)]),a=Math.atan2(ship.y-p.y,ship.x-p.x);haz.push({kind:'shard',x:p.x,y:p.y,vx:Math.cos(a)*220,vy:Math.sin(a)*220,r:6,a:0})}}
     for(const g of b.rings){
-      g.r+=145*dt;const dd=Math.hypot(ship.x-b.x,ship.y-b.y);
+      g.r+=125*dt;const dd=Math.hypot(ship.x-b.x,ship.y-b.y);
       if(Math.abs(dd-g.r)<7+ship.r*.6){let an=Math.atan2(ship.y-b.y,ship.x-b.x)-g.gap;an=Math.atan2(Math.sin(an),Math.cos(an));if(Math.abs(an)>g.gw/2){shipHit('ring',null);if(state!=='play')return}}
     }
     b.rings=b.rings.filter(g=>g.r<560);
@@ -862,7 +862,7 @@ function drawHole(b){
   cx.fillStyle='#000';cx.beginPath();cx.arc(0,0,34*s,0,Math.PI*2);cx.fill();
   cx.strokeStyle='rgba(255,220,180,.9)';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,35*s,0,Math.PI*2);cx.stroke();
   cx.restore();
-  for(const r of b.rings){cx.strokeStyle='rgba(185,163,255,.85)';cx.lineWidth=5;cx.beginPath();cx.arc(b.x,b.y,r.r,r.gap+r.gw/2,r.gap-r.gw/2+Math.PI*2);cx.stroke()}
+  for(const r of b.rings){cx.strokeStyle='rgba(185,163,255,.85)';cx.lineWidth=5;cx.beginPath();cx.arc(b.x,b.y,r.r,r.gap+r.gw/2,r.gap-r.gw/2+Math.PI*2);cx.stroke();cx.fillStyle='#ffffff';for(const e of [-1,1]){const a=r.gap+e*r.gw/2;cx.beginPath();cx.arc(b.x+Math.cos(a)*r.r,b.y+Math.sin(a)*r.r,4,0,Math.PI*2);cx.fill()}}
   if(b.ph==='fight'||b.ph==='intro')for(const w of b.wps){
     if(w.hp<=0)continue;const p=wpPos(w);
     cx.fillStyle=w.fl>0?'#ffffff':'#ffd35a';cx.beginPath();for(let i=0;i<10;i++){const rr=i%2?6:13,a=i*Math.PI/5+b.spin*2;cx.lineTo(p.x+Math.cos(a)*rr,p.y+Math.sin(a)*rr)}cx.closePath();cx.fill();
