@@ -493,10 +493,10 @@ function spawnHaz(kind,lvl){
 }
 /* ======================= MODES, ZONES, BOSSES, BADGES, SKINS ======================= */
 const MODES={
-  story:   {name:'Story',     coll:'pilots',         desc:'Zones, bosses and perks.',                    perks:true, zones:true, gap:[5,10],first:15},
-  classic: {name:'Classic',   coll:'pilots_classic', desc:'No perks, no bosses: the original game.',     perks:false,zones:false,gap:[5,10],first:15},
-  hardcore:{name:'Hardcore',  coll:'pilots_hardcore',desc:'One life, no shields. Events every 5 s.',     perks:true, zones:true, gap:[5,5], first:6,oneLife:true},
-  rush:    {name:'Event Rush',coll:'pilots_rush',    desc:'Events back to back.',                        perks:true, zones:true, gap:[.8,.8],first:3}
+  story:   {name:'Story',     coll:'pilots_s2',      desc:'Zones, bosses and perks.',                    perks:true, zones:true, gap:[5,10],first:15},
+  classic: {name:'Classic',   coll:'pilots_classic_s2',desc:'No perks, no bosses: the original game.',     perks:false,zones:false,gap:[5,10],first:15},
+  hardcore:{name:'Hardcore',  coll:'pilots_hardcore_s2',desc:'One life, no shields. Events every 5 s.',     perks:true, zones:true, gap:[5,5], first:6,oneLife:true},
+  rush:    {name:'Event Rush',coll:'pilots_rush_s2', desc:'Events back to back.',                        perks:true, zones:true, gap:[.8,.8],first:3}
 };
 const MODE_IDS=['story','classic','hardcore','rush'];
 let MODE=MODES[ls.get('sd_mode')]?ls.get('sd_mode'):'story';
@@ -1600,7 +1600,7 @@ function loop(now){
 requestAnimationFrame(loop);
 
 /* ---------- pilot + leaderboards (Firebase): one board per mode ---------- */
-const lsk=(m,k)=>m==='story'?'sd_'+k:'sd_'+m+'_'+k;   // Story keeps the old keys, so existing bests carry over
+const lsk=(m,k)=>'sd_s2_'+m+'_'+k;   // season 2: every board and local best starts from zero (callsign, badges and skins are kept)
 function loadMe(m){return{best:+ls.get(lsk(m,'best'))||0,runs:+ls.get(lsk(m,'runs'))||0,day:ls.get(lsk(m,'day'))||'',dayBest:+ls.get(lsk(m,'dayBest'))||0}}
 const meBy={};MODE_IDS.forEach(m=>meBy[m]=loadMe(m));
 let callsign=ls.get('sd_name')||'';
