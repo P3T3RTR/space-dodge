@@ -215,12 +215,13 @@ const EVENTS=[
   {on:true,msg:'Cedric is hacking the game with his delaware skills...',warn:'SYSTEM HACKED: CONTROLS INVERTED',kind:'hack',col:'#39ff6a'},
   {on:true,msg:'',warn:'',kind:'mom',col:'#c2456b',silent:true}, // Vanessa: no banner, no warning
   {on:true,msg:'ROSSI THE TERMINATOR HAS INSTRUCTED HIS PERSONNEL TO JUMP YOU',warn:'THREE WORKERS AND A TRUCK DRIVER ARE ATTACKING YOU',kind:'rossi',col:'#ff2a3a'},
+  {on:true,dream:true,msg:"Victor is dreaming he's a fighter pilot...",warn:'VICTOR IN HIS F-16 INCOMING...',kind:'f16',col:'#9fb3c8'},
   {on:false,msg:'Mission control sneezed on the radar...',warn:'BOOGER COMETS INCOMING...',kind:'booger',col:'#7bd35a'},
   {on:false,msg:'The ship radio is stuck on schlager...',warn:'DISCO BALL SWARM INCOMING...',kind:'disco',col:'#d9e1ff'},
 ];
-const POOL=EVENTS.filter(e=>e.on);
+const POOL=EVENTS.filter(e=>e.on&&!e.dream),DREAM_POOL=EVENTS.filter(e=>e.on&&e.dream);
 const MAX_PLANES=3;
-const KILLER={peach:"Chloe's peach",pit:'a peach pit',juice:'a splash of peach juice',hole:'the black hole',luca:'Luca the auditor',grenade:'a dream grenade',sheep:'a counting sheep',clock:'an alarm clock',audit:'an audit question',shard:'a star shard',ring:'a gravity wave',mine:'a homing mine',wall:'a laser wall',comet:'a comet',dad:'Dad',worker:"one of Rossi's workers",wrench:'a flying wrench',truck:"Rossi's truck",mom:'Vanessa',code:"a chunk of Cedric's code",rock:'an asteroid',nado:'a shitnado',plane:'an ASL plane',moto:"Matthias' motorbike",bert:'Bert sprinting after a critter',hack:"a chunk of Cedric's code",booger:'a booger comet',disco:'a disco ball'};
+const KILLER={peach:"Chloe's peach",pit:'a peach pit',juice:'a splash of peach juice',hole:'the black hole',luca:'Luca the auditor',grenade:'a dream grenade',sheep:'a counting sheep',clock:'an alarm clock',audit:'an audit question',f16:"Victor's F-16",jetbullet:"Victor's F-16 guns",rocket:"a rocket from Victor's F-16",justine:'Justine',shard:'a star shard',ring:'a gravity wave',mine:'a homing mine',wall:'a laser wall',comet:'a comet',dad:'Dad',worker:"one of Rossi's workers",wrench:'a flying wrench',truck:"Rossi's truck",mom:'Vanessa',code:"a chunk of Cedric's code",rock:'an asteroid',nado:'a shitnado',plane:'an ASL plane',moto:"Matthias' motorbike",bert:'Bert sprinting after a critter',hack:"a chunk of Cedric's code",booger:'a booger comet',disco:'a disco ball'};
 const EV_GAP_MIN=5,EV_GAP_MAX=10; // quiet break between events, in seconds
 const EV_EVERY=15,EV_HAZ_START=3.2,EV_HAZ_LEN=6.5;
 
@@ -307,6 +308,13 @@ function spawnMom(lvl){
   const side=Math.floor(Math.random()*3); // 0 top, 1 left, 2 right (never from the bottom, where you fly)
   const sx=side===0?rnd(60,W-60):side===1?-40:W+40,sy=side===0?-40:rnd(110,H*.4);
   haz.push({kind:'mom',x:sx,y:sy,tx:rnd(80,W-80),ty:rnd(140,H*.42),phase:'enter',pt:0,face:1,r:17,walk:0,gone:0});
+  if(score>=7000){ // the whole family: Vanessa, Dad and Justine come from three sides and flank you
+    const m=haz[haz.length-1];m.fa=Math.PI;
+    haz.push({kind:'mom',dad:1,fa:0,x:W+40,y:rnd(110,H*.4),tx:rnd(W*.6,W-60),ty:rnd(150,H*.42),phase:'enter',pt:0,face:-1,r:18,walk:0,gone:0});
+    haz.push({kind:'mom',jus:1,fa:-Math.PI/2,x:rnd(W*.3,W*.7),y:-40,tx:rnd(W*.3,W*.7),ty:rnd(120,H*.3),phase:'enter',pt:0,face:1,r:17,walk:0,gone:0});
+    m.x=-40;m.y=rnd(110,H*.4);m.tx=rnd(60,W*.4);
+    return;
+  }
   if(lvl===2){const left=side!==1;haz.push({kind:'mom',dad:1,x:left?-40:W+40,y:rnd(110,H*.4),tx:left?rnd(60,W*.45):rnd(W*.55,W-60),ty:rnd(150,H*.45),phase:'enter',pt:0,face:1,r:18,walk:0,gone:0})}
 }
 function updateMom(h,dt){
@@ -315,9 +323,10 @@ function updateMom(h,dt){
   if(h.phase==='enter'){if(step(h.tx,h.ty,170)){h.phase='talk';h.pt=0}}
   else if(h.phase==='talk'){h.face=ship.x>=h.x?1:-1;if(h.pt>=MOM_TALK){h.phase='chase';h.pt=0}}
   else if(h.phase==='chase'){
-    step(ship.x,ship.y,h.dad?MOM_CHASE_SPEED-15:MOM_CHASE_SPEED);
+    if(h.fa!==undefined){const rr=Math.max(0,115*(1-Math.max(0,h.pt-1.2)/2.2));step(ship.x+Math.cos(h.fa)*rr,ship.y+Math.sin(h.fa)*rr,MOM_CHASE_SPEED+15)} // flank: get beside you, then close the pincer
+    else step(ship.x,ship.y,h.dad?MOM_CHASE_SPEED-15:MOM_CHASE_SPEED);
     if(h.pt>=MOM_CHASE){h.phase='leave';h.pt=0;h.lx=h.x<W/2?-60:W+60}
-  }else if(step(h.lx,h.y,230)){h.gone=1;if(!h.dad&&state==='play')bump('vanessa')}
+  }else if(step(h.lx,h.y,230)){h.gone=1;if(!h.dad&&!h.jus&&state==='play')bump('vanessa')}
 }
 
 /* ---------- Rossi's crew: a fight. Ship auto-fires; 3 workers (3 hits each) throw wrenches; the truck crosses 3 times ---------- */
@@ -439,7 +448,7 @@ function updatePerks(dt){
     if(b.slip&&!b.dead){ // Rossi's pink slips also break event hazards
       for(const h of haz){if(h.dead)continue;if(Math.hypot(b.x-h.x,b.y-h.y)<(h.r||14)+6){
         if(h.kind==='worker'){if(h.hp>0&&h.phase==='fight'){h.hp--;h.flash=.12;b.dead=1;if(!h.hp){h.phase='ko';h.pt=0;bonus+=CREW_BONUS}}}
-        else if(['nado','plane','code','booger','disco','wrench','pit','juice','shard','audit'].includes(h.kind)){h.dead=1;b.dead=1;burst(h.x,h.y,'#ff9ec4',12,160)}
+        else if(['nado','plane','code','booger','disco','wrench','pit','juice','shard','audit','jetbullet','rocket'].includes(h.kind)){h.dead=1;b.dead=1;burst(h.x,h.y,'#ff9ec4',12,160)}
         if(b.dead)break}}
       if(!b.dead)for(const m of mines.concat(comets))if(!m.dead&&Math.hypot(b.x-m.x,b.y-m.y)<m.r+6){m.dead=1;b.dead=1;burst(m.x,m.y,'#ff9ec4',12,160);break}
     }
@@ -488,6 +497,7 @@ function spawnHaz(kind,lvl){
     const tx=rnd(W*.2,W*.8),ty=rnd(H*.2,H*.8),d=Math.hypot(tx-x,ty-y),sp=rnd(170,230);
     haz.push({kind,x,y,vx:(tx-x)/d*sp,vy:(ty-y)/d*sp,r:14,a:0,in:0,loops:lvl===2?1:0,lp:lvl===2?1:0,lt:0});
   }
+  else if(kind==='f16'){if(motoSent)return;motoSent=1;haz.push({kind:'f16',x:W/2,y:-70,ty:105,phase:'enter',pt:0,dir:Math.random()<.5?1:-1,gunT:1.2,burst:0,fireT:0,rocketT:2,r:24,gone:0,bank:0})}
   else if(kind==='booger'){const left=Math.random()<.5;haz.push({kind,x:left?-12:W+12,y:rnd(-20,H*.35),vx:(left?1:-1)*rnd(170,260),vy:rnd(200,280),r:10,a:0})}
   else haz.push({kind,x:rnd(30,W-30),y:-20,vx:rnd(-170,170),vy:rnd(130,190),r:14,a:rnd(0,6)});
 }
@@ -596,7 +606,7 @@ function resetExtra(){
 
 /* ---------- events: level 2, combos, golden ---------- */
 function pickEvent(){
-  const base=POOL[Math.floor(Math.random()*POOL.length)],L2=!!Z().l2;
+  const base=zone===4&&DREAM_POOL.length&&Math.random()<.4?DREAM_POOL[Math.floor(Math.random()*DREAM_POOL.length)]:POOL[Math.floor(Math.random()*POOL.length)],L2=!!Z().l2;
   ev=Object.assign({},base,{lvl:L2?2:1,msg:(L2&&base.msg2)||base.msg,warn:(L2&&base.warn2)||base.warn});
   evIdx++;evClock=0;motoSent=0;rossiSent=0;
   goldEv=(MODE!=='classic'&&Math.random()<1/6)?{hit:0}:null;
@@ -853,6 +863,46 @@ function drawDream(){
       if(Math.floor(d.t*3)%2===0){cx.fillStyle='#ffd35a';cx.font='700 11px "Chakra Petch",sans-serif';cx.textAlign='center';cx.fillText('RING!',0,-22);cx.textAlign='start'}
     }
     cx.restore();
+  }
+}
+
+
+/* ---------- dream event: Victor in his F-16 (strafes with guns, fires rockets) ---------- */
+function updateF16(h,dt){
+  h.pt+=dt;
+  if(h.phase==='enter'){h.y+=(h.ty-h.y)*Math.min(1,dt*2.2);if(h.pt>1.1){h.phase='strafe';h.pt=0}return}
+  if(h.phase==='strafe'){
+    const sp=170;h.x+=h.dir*sp*dt;h.bank+=(h.dir*.25-h.bank)*Math.min(1,dt*4);
+    if(h.x>W-50&&h.dir>0||h.x<50&&h.dir<0)h.dir*=-1;
+    h.y=h.ty+Math.sin(h.pt*1.7)*14;
+    h.gunT-=dt;if(h.gunT<=0){h.burst=.65;h.gunT=rnd(1.5,2)}
+    if(h.burst>0){h.burst-=dt;h.fireT-=dt;if(h.fireT<=0){h.fireT=.09;for(const o of [-9,9])haz.push({kind:'jetbullet',x:h.x+o,y:h.y+22,vx:0,vy:540,r:4,a:0})}}
+    h.rocketT-=dt;if(h.rocketT<=0){h.rocketT=rnd(2,2.6);for(const o of [-20,20]){const x=h.x+o,y=h.y+12;haz.push({kind:'rocket',x,y,ang:Math.atan2(ship.y-y,ship.x-x+o*3),sp:90,r:7,a:0})}}
+    if(h.pt>8){h.phase='exit';h.pt=0}
+    return;
+  }
+  h.y-=320*dt;h.bank*=.9;if(h.y<-90)h.gone=1;
+}
+function drawJet(h){
+  cx.save();cx.translate(h.x,h.y);cx.rotate(h.bank);
+  // nose points down (towards you)
+  cx.fillStyle='#8b97a8';
+  cx.beginPath();cx.moveTo(0,34);cx.lineTo(6,14);cx.lineTo(6,-22);cx.lineTo(-6,-22);cx.lineTo(-6,14);cx.closePath();cx.fill(); // fuselage
+  cx.fillStyle='#9fb3c8';cx.beginPath();cx.moveTo(-5,4);cx.lineTo(-32,-4);cx.lineTo(-32,-10);cx.lineTo(-5,-12);cx.moveTo(5,4);cx.lineTo(32,-4);cx.lineTo(32,-10);cx.lineTo(5,-12);cx.fill(); // wings
+  cx.beginPath();cx.moveTo(-5,-18);cx.lineTo(-15,-28);cx.lineTo(-5,-28);cx.moveTo(5,-18);cx.lineTo(15,-28);cx.lineTo(5,-28);cx.fill(); // tail
+  cx.fillStyle='#c9ced9';for(const x of [-30,30])cx.fillRect(x-1.5,-14,3,12); // wingtip missiles
+  cx.fillStyle='#ffcc44';cx.beginPath();cx.ellipse(0,18,3.2,7,0,0,Math.PI*2);cx.fill(); // canopy (Victor inside)
+  cx.fillStyle='#16161c';cx.beginPath();cx.arc(0,17,2,0,Math.PI*2);cx.fill();
+  const fl=6+Math.random()*6;cx.fillStyle='#ff9a3c';cx.beginPath();cx.moveTo(-4,-22);cx.lineTo(4,-22);cx.lineTo(0,-22-fl);cx.closePath();cx.fill();
+  cx.restore();
+  cx.font='700 12px "Chakra Petch",sans-serif';cx.textAlign='center';cx.textBaseline='bottom';cx.fillStyle='#dfe8f5';cx.fillText('Victor',h.x,h.y-36);cx.textAlign='start';
+  if(h.phase==='enter')bubble(h.x,h.y-36,['Fox two!'],true);
+}
+function drawJetFx(){
+  for(const h of haz){
+    if(h.kind==='f16')drawJet(h);
+    else if(h.kind==='jetbullet'){cx.fillStyle='#ffe27a';cx.fillRect(h.x-1.5,h.y-7,3,12)}
+    else if(h.kind==='rocket'){cx.save();cx.translate(h.x,h.y);cx.rotate(h.ang);cx.fillStyle='#e9edf7';cx.fillRect(-9,-2.5,16,5);cx.fillStyle='#ff3d3d';cx.beginPath();cx.moveTo(7,-2.5);cx.lineTo(12,0);cx.lineTo(7,2.5);cx.fill();cx.fillStyle='#ff9a3c';cx.beginPath();cx.moveTo(-9,-2);cx.lineTo(-9-5-Math.random()*6,0);cx.lineTo(-9,2);cx.fill();cx.restore()}
   }
 }
 
@@ -1178,7 +1228,7 @@ const Music=(()=>{
   function setZone(z){const m={1:[128,0],2:[142,3],3:[134,-2],4:[112,-5],5:[132,0]}[z]||[128,0];SPB=60/m[0]/4;TR=m[1]}
   return {start,stop,setDark,sting,toggle,setZone,get on(){return on}};
 })();
-const eventActive=()=>!!(ev||ev2||boss||rossi||haz.some(h=>h.kind==='moto'||h.kind==='bert'||h.kind==='mom'||h.kind==='worker'||h.kind==='truck'));
+const eventActive=()=>!!(ev||ev2||boss||rossi||haz.some(h=>h.kind==='moto'||h.kind==='bert'||h.kind==='mom'||h.kind==='worker'||h.kind==='truck'||h.kind==='f16'));
 function syncSoundBtn(){$('soundBtn').textContent=Music.on?'Music on':'Music off';$('soundBtn').setAttribute('aria-pressed',Music.on)}
 $('soundBtn').onclick=()=>{Music.toggle();syncSoundBtn()};
 syncSoundBtn();
@@ -1264,6 +1314,8 @@ function update(dt){
     if(h.kind==='moto'){updateMoto(h,dt);continue}
     if(h.kind==='bert'){updateBert(h,dt);continue}
     if(h.kind==='mom'){updateMom(h,dt);continue}
+    if(h.kind==='f16'){updateF16(h,dt);continue}
+    if(h.kind==='rocket'){h.sp=Math.min(430,h.sp+260*dt);h.x+=Math.cos(h.ang)*h.sp*dt;h.y+=Math.sin(h.ang)*h.sp*dt;if(Math.random()<.9)parts.push({x:h.x-Math.cos(h.ang)*10,y:h.y-Math.sin(h.ang)*10,vx:rnd(-25,25),vy:rnd(-25,25),life:.45,max:.45,col:Math.random()<.5?'#c9ced9':'#ffb347'});continue}
     if(h.kind==='worker'){updateWorker(h,dt);continue}
     if(h.kind==='truck'){h.x+=h.dir*520*dt;if(h.dir>0?h.x>W+120:h.x<-120)h.gone=1;continue}
     if(h.kind==='wrench'){h.x+=h.vx*dt;h.y+=h.vy*dt;h.a+=dt;continue}
@@ -1278,7 +1330,7 @@ function update(dt){
   }
   for(const h of haz)if(h.kind==='plane'&&h.in&&h.loops>0&&(h.x<-30||h.x>W+30||h.y<-30||h.y>H+30)){h.loops--;h.in=0;h.lp=1;h.lt=0;const tx=rnd(W*.2,W*.8),ty=rnd(H*.2,H*.8),d=Math.hypot(tx-h.x,ty-h.y),sp=Math.hypot(h.vx,h.vy)*1.1;h.vx=(tx-h.x)/d*sp;h.vy=(ty-h.y)/d*sp}
   for(const h of haz)if(h.x>0&&h.x<W&&h.y>0&&h.y<H)h.in=1;
-  haz=haz.filter(h=>!h.dead&&(h.kind==='bert'||h.kind==='mom'||h.kind==='worker'||h.kind==='truck'?!h.gone:h.kind==='moto'?!(h.phase==='exit'&&h.y<-140):h.kind==='plane'?(!h.in||h.x>-60&&h.x<W+60&&h.y>-60&&h.y<H+60):(h.y<H+40&&h.y>-90&&h.x>-40&&h.x<W+40)));
+  haz=haz.filter(h=>!h.dead&&(h.kind==='bert'||h.kind==='mom'||h.kind==='worker'||h.kind==='truck'||h.kind==='f16'?!h.gone:h.kind==='moto'?!(h.phase==='exit'&&h.y<-140):h.kind==='plane'?(!h.in||h.x>-60&&h.x<W+60&&h.y>-60&&h.y<H+60):(h.y<H+40&&h.y>-90&&h.x>-40&&h.x<W+40)));
 
   // spawning (fewer rocks while a storm is on, so it stays survivable)
   if(!boss){
@@ -1300,14 +1352,14 @@ function update(dt){
   gems=gems.filter(g=>!g.hit&&g.y<H+20);
   for(const s of shields){if(Math.hypot(s.x-ship.x,s.y-ship.y)<ship.r+14){s.hit=1;ship.shield=1;burst(s.x,s.y,'#8fe6ff',16,160)}}
   shields=shields.filter(s=>!s.hit&&s.y<H+20);
-  const hitCol={mine:'#ff2a3a',comet:'#9fe8ff',pit:'#8a4b2a',juice:'#ffaa78',shard:'#ffd35a',worker:'#ff7a1a',wrench:'#c7ccd8',truck:'#ff2a3a',mom:'#c2456b',code:'#39ff6a',bert:'#3ddc84',rock:'#9b8b7d',nado:'#8a5a2b',plane:'#4f8dff',moto:'#ff8a1f',booger:'#7bd35a',disco:'#d9e1ff'};
+  const hitCol={mine:'#ff2a3a',comet:'#9fe8ff',pit:'#8a4b2a',juice:'#ffaa78',shard:'#ffd35a',worker:'#ff7a1a',wrench:'#c7ccd8',truck:'#ff2a3a',mom:'#c2456b',code:'#39ff6a',bert:'#3ddc84',rock:'#9b8b7d',nado:'#8a5a2b',plane:'#4f8dff',moto:'#ff8a1f',booger:'#7bd35a',disco:'#d9e1ff',audit:'#e8c46a',f16:'#9fb3c8',jetbullet:'#ffd35a',rocket:'#ff7a1a',grenade:'#ff7a1a',sheep:'#ffffff',clock:'#e74c3c'};
   for(const r of rocks.concat(haz,mines,comets)){
     const kind=r.kind||'rock',cy=kind==='nado'?r.y-4:r.y;
     const hit=kind==='moto'?motoHit(r):kind==='bert'?(r.phase!=='appear'&&Math.hypot(r.x-ship.x,r.y-ship.y)<r.r+ship.r*.8):kind==='worker'?(r.hp>0&&r.phase!=='flee'&&Math.hypot(r.x-ship.x,r.y-ship.y)<r.r+ship.r*.8):kind==='truck'?(Math.abs(ship.x-r.x)<58+ship.r*.6&&Math.abs(ship.y-r.y)<20+ship.r*.6):kind==='mom'?(r.phase!=='leave'&&Math.hypot(r.x-ship.x,r.y-4-ship.y)<r.r+ship.r*.8):Math.hypot(r.x-ship.x,cy-ship.y)<r.r*.82+ship.r*.8;
     if(hit&&ship.inv<=0&&!phaseOn()){
-      if(ship.shield){if(goldEv)goldEv.hit=1;ship.shield=0;ship.inv=1.2;if(!['moto','bert','mom','worker','truck'].includes(kind))r.dead=1;burst(r.x,cy,'#8fe6ff',22,220);burst(r.x,cy,hitCol[kind],14,160);shake=.25}
-      else if(lives>0){if(goldEv)goldEv.hit=1;lives--;ship.inv=2;if(!['moto','bert','mom','worker','truck'].includes(kind))r.dead=1;for(const o of rocks)if(Math.hypot(o.x-ship.x,o.y-ship.y)<110)o.dead=1;burst(ship.x,ship.y,'#ff5a7a',30,240);burst(ship.x,ship.y,'#ffffff',14,160);shake=.4;flash=.2}
-      else{killer=r.dad?'dad':kind;burst(ship.x,ship.y,'#ff5a36',40,300);burst(ship.x,ship.y,kind==='rock'?'#ffd35a':hitCol[kind],30,220);burst(ship.x,ship.y,'#ffffff',12,140);shake=.5;flash=.25;if(!boss)score=Math.floor(st*10)+bonus;gameOver();return}
+      if(ship.shield){if(goldEv)goldEv.hit=1;ship.shield=0;ship.inv=1.2;if(!['moto','bert','mom','worker','truck','f16'].includes(kind))r.dead=1;burst(r.x,cy,'#8fe6ff',22,220);burst(r.x,cy,hitCol[kind],14,160);shake=.25}
+      else if(lives>0){if(goldEv)goldEv.hit=1;lives--;ship.inv=2;if(!['moto','bert','mom','worker','truck','f16'].includes(kind))r.dead=1;for(const o of rocks)if(Math.hypot(o.x-ship.x,o.y-ship.y)<110)o.dead=1;burst(ship.x,ship.y,'#ff5a7a',30,240);burst(ship.x,ship.y,'#ffffff',14,160);shake=.4;flash=.2}
+      else{killer=r.dad?'dad':r.jus?'justine':kind;burst(ship.x,ship.y,'#ff5a36',40,300);burst(ship.x,ship.y,kind==='rock'?'#ffd35a':hitCol[kind],30,220);burst(ship.x,ship.y,'#ffffff',12,140);shake=.5;flash=.25;if(!boss)score=Math.floor(st*10)+bonus;gameOver();return}
     }
   }
   rocks=rocks.filter(r=>!r.dead);haz=haz.filter(h=>!h.dead);mines=mines.filter(m=>!m.dead);comets=comets.filter(c=>!c.dead);
@@ -1384,6 +1436,7 @@ function drawHaz(h){
   if(h.kind==='mom'){
     cx.restore();drawMom(h);return;
   }
+  if(h.kind==='f16'||h.kind==='jetbullet'||h.kind==='rocket'){cx.restore();return} // drawn above the dream darkness
   if(h.kind==='worker'){cx.restore();drawWorker(h);return}
   if(h.kind==='truck'){cx.restore();drawTruck(h);return}
   if(h.kind==='wrench'){
@@ -1561,6 +1614,7 @@ function bubble(x,y,lines,big){
 }
 function drawMom(h){
   if(h.dad){drawDad(h);return}
+  if(h.jus){drawJustine(h);return}
   const moving=h.phase!=='talk',leg=moving?Math.sin(h.walk*(h.phase==='chase'?22:14))*4:0;
   cx.save();cx.translate(h.x,h.y);
   cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(0,21,14,4,0,0,Math.PI*2);cx.fill();
@@ -1592,6 +1646,31 @@ function drawMom(h){
   cx.fillText('Vanessa',h.x,h.y-30);cx.textAlign='start';
   if(h.phase==='talk')bubble(h.x,h.y-30,['Maxime are you gaming?',"Don't you have to study?"],false);
   else if(h.phase==='chase'&&Math.floor(h.pt*3)%2===0)bubble(h.x,h.y-30,['MAXIME!!'],true);
+}
+function drawJustine(h){
+  const moving=h.phase!=='talk',leg=moving?Math.sin(h.walk*(h.phase==='chase'?22:14))*4:0;
+  cx.save();cx.translate(h.x,h.y);
+  cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(0,21,14,4,0,0,Math.PI*2);cx.fill();
+  cx.scale(h.face*1.3,1.3);
+  cx.fillStyle='#2b3a6b';cx.fillRect(-5,6,4,11+leg*.4);cx.fillRect(1,6,4,11-leg*.4); // jeans
+  cx.fillStyle='#f4f4f8';cx.fillRect(-6,16+leg*.4,6,2.5);cx.fillRect(1,16-leg*.4,6,2.5); // sneakers
+  cx.fillStyle='#2fb38a';cx.beginPath();cx.moveTo(-7,-5);cx.lineTo(7,-5);cx.lineTo(7,7);cx.lineTo(-7,7);cx.closePath();cx.fill(); // green hoodie
+  cx.strokeStyle='#e8b996';cx.lineWidth=3;cx.lineCap='round';cx.beginPath();
+  if(h.phase==='talk'){cx.moveTo(6,-3);cx.lineTo(12,-10);cx.moveTo(-6,-3);cx.lineTo(-9,5)}
+  else if(h.phase==='chase'){const w=Math.sin(h.walk*18)*3;cx.moveTo(5,-3);cx.lineTo(15,-7+w);cx.moveTo(-5,-3);cx.lineTo(9,-9-w)}
+  else{cx.moveTo(-6,-3);cx.lineTo(-8,6+leg*.5);cx.moveTo(6,-3);cx.lineTo(8,6-leg*.5)}
+  cx.stroke();cx.lineCap='butt';
+  cx.fillStyle='#e0b04a';cx.beginPath();cx.arc(0,-12,7.8,0,Math.PI*2);cx.fill(); // blonde hair
+  cx.beginPath();cx.ellipse(-8,-8,3,7,.4,0,Math.PI*2);cx.fill(); // ponytail
+  cx.fillStyle='#f1c7a1';cx.beginPath();cx.arc(1.2,-11,6.4,0,Math.PI*2);cx.fill();
+  cx.fillStyle='#e0b04a';cx.beginPath();cx.arc(0,-14,7,Math.PI*1.05,Math.PI*1.9);cx.fill();
+  cx.fillStyle='#16161c';cx.beginPath();cx.arc(4,-11.5,1.2,0,Math.PI*2);cx.fill();
+  cx.fillStyle='#d9576b';cx.fillRect(3.5,-8,3,1.3);
+  cx.restore();
+  cx.font='700 12px "Chakra Petch",sans-serif';cx.textAlign='center';cx.textBaseline='bottom';cx.fillStyle='#bff2e2';
+  cx.fillText('Justine',h.x,h.y-30);cx.textAlign='start';
+  if(h.phase==='talk')bubble(h.x,h.y-30,['Maxime!','Mom is right!'],false);
+  else if(h.phase==='chase'&&Math.floor(h.pt*3+1)%2===0)bubble(h.x,h.y-30,['GET HIM!!'],true);
 }
 function drawWorker(h){
   cx.save();cx.translate(h.x,h.y);
@@ -1710,6 +1789,7 @@ function draw(){
   cx.restore();
   drawDarkness();
   drawDream();
+  drawJetFx();
   drawRossiFx();
   drawBossFx();
   drawHackFx();
