@@ -63,6 +63,35 @@ canvas{display:block;width:100%;height:100%}
 .modeLbl{font-size:14px}
 .perk.leg{border-color:#ffd35a;box-shadow:0 0 18px rgba(255,211,90,.45)}
 .perk.cur{border-style:dashed;border-color:#ff3d6e}
+.hub{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;width:100%;max-width:400px}
+.hub button{min-height:40px;padding:0 12px;font-size:14px}
+.coins{font-family:"Chakra Petch",sans-serif;font-weight:700;color:var(--gold);font-size:16px;margin-right:4px}
+.coins::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:inset -2px -2px 0 #c9962a;margin-right:5px;vertical-align:-1px}
+.panel{background:rgba(3,5,11,.9);justify-content:flex-start;gap:10px}
+.panel h2{font-size:clamp(26px,5vw,36px)}
+.misl,.bossl{display:grid;gap:8px;width:100%;max-width:400px;text-align:left}
+.mis{background:#0f1424;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.mis .mt{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.mis .mt span{color:var(--gold);font-weight:700;white-space:nowrap}
+.mis small{color:var(--dim);font-size:12px}
+.bar{height:6px;border-radius:3px;background:#222a44;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.shopgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:400px}
+.card{display:grid;justify-items:center;gap:4px;background:#0f1424;border:1px solid var(--line);border-radius:12px;padding:8px 6px;font-size:13px}
+.card.wide{grid-column:1/-1;justify-items:start;text-align:left}
+.card.wide span{color:var(--dim);font-size:13px}
+.card small{color:var(--dim)}
+.card canvas{width:44px;height:44px}
+.card .sw{display:block;width:44px;height:14px;border-radius:7px;margin:15px 0}
+.buy{min-height:34px;padding:0 10px;font-size:13px;background:var(--gold);color:#06080f}
+.buy:disabled{background:#222a44;color:var(--dim);cursor:default}
+.fine{font-size:12px!important;max-width:40ch!important}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#0f1424;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ch b{font-family:"Chakra Petch",sans-serif;font-size:17px}
+.ch span{display:block;font-size:13px;color:var(--dim);line-height:1.35}
+.ch .rw{color:var(--gold);margin-top:3px}
+.ch .won{color:#3ddc84;font-weight:700}
+.ch.xm{border:2px solid #e23b3b;background:linear-gradient(135deg,#1d0b10,#0b1d12)}
+.go.sm{min-height:40px;font-size:15px;padding:0 14px}
 </style>
 <header>
   <h1>Space Dodge</h1>
@@ -80,6 +109,7 @@ canvas{display:block;width:100%;height:100%}
         <p>Dodge the rocks, grab crystals, survive your friends' events and pick a perk every 20 seconds. In Story mode a boss waits at 3,000.</p>
         <div class="modes" id="modePick"></div>
         <button class="go" id="startBtn">Launch</button>
+        <div class="hub"><span class="coins" id="coinCount">0</span><button class="ghost" id="hubMis">Missions</button><button class="ghost" id="hubShop">Shop</button><button class="ghost" id="hubBoss">Boss challenges</button></div>
         <div class="keys"><b>Arrows / WASD</b> to fly · <b>drag</b> on touch · <b>P</b> pause · <b>M</b> music · <b>Space</b> time freeze</div>
       </div>
       <div class="over perkover" id="ovPerk" hidden>
@@ -87,12 +117,31 @@ canvas{display:block;width:100%;height:100%}
         <p class="sub">A new pick every 20 seconds. Press <b>1</b>, <b>2</b> or <b>3</b>, or tap a card.</p>
         <div class="perks" id="perkCards"></div>
       </div>
+      <div class="over panel" id="ovMis" hidden>
+        <h2>Missions</h2>
+        <p>Finish a mission to earn coins. A new one takes its place.</p>
+        <div class="misl" id="misList"></div>
+        <button class="ghost backBtn">Back</button>
+      </div>
+      <div class="over panel" id="ovShop" hidden>
+        <h2>Shop</h2>
+        <span class="coins" id="shopCoins">0</span>
+        <div class="tabs" id="shopTabs" style="width:100%;max-width:400px"><button data-t="skins">Skins</button><button data-t="trails">Trails</button><button data-t="boosts">Boosts</button></div>
+        <div class="shopgrid" id="shopGrid"></div>
+        <button class="ghost backBtn">Back</button>
+      </div>
+      <div class="over panel" id="ovBoss" hidden>
+        <h2>Boss challenges</h2>
+        <p>One hit and you're out. No perks, no shields.</p>
+        <div class="bossl" id="bossList"></div>
+        <button class="ghost backBtn">Back</button>
+      </div>
       <div class="over" id="ovPause" hidden>
         <h2>Paused</h2>
         <button class="go" id="resumeBtn">Resume</button>
       </div>
       <div class="over" id="ovOver" hidden>
-        <h2>Ship destroyed</h2>
+        <h2 id="overTitle">Ship destroyed</h2>
         <p class="modeLbl" id="overMode"></p>
         <div class="big" id="finalScore">0</div>
         <p id="overInfo"></p>
@@ -221,7 +270,7 @@ const EVENTS=[
 ];
 const POOL=EVENTS.filter(e=>e.on&&!e.dream),DREAM_POOL=EVENTS.filter(e=>e.on&&e.dream);
 const MAX_PLANES=3;
-const KILLER={peach:"Chloe's peach",pit:'a peach pit',juice:'a splash of peach juice',hole:'the black hole',luca:'Luca the auditor',grenade:'a dream grenade',sheep:'a counting sheep',clock:'an alarm clock',audit:'an audit question',f16:"Victor's F-16",jetbullet:"Victor's F-16 guns",rocket:"a rocket from Victor's F-16",justine:'Justine',shard:'a star shard',ring:'a gravity wave',mine:'a homing mine',wall:'a laser wall',comet:'a comet',dad:'Dad',worker:"one of Rossi's workers",wrench:'a flying wrench',truck:"Rossi's truck",mom:'Vanessa',code:"a chunk of Cedric's code",rock:'an asteroid',nado:'a shitnado',plane:'an ASL plane',moto:"Matthias' motorbike",bert:'Bert sprinting after a critter',hack:"a chunk of Cedric's code",booger:'a booger comet',disco:'a disco ball'};
+const KILLER={peach:"Chloe's peach",pit:'a peach pit',juice:'a splash of peach juice',hole:'the black hole',luca:'Luca the auditor',grenade:'a dream grenade',sheep:'a counting sheep',clock:'an alarm clock',audit:'an audit question',f16:"Victor's F-16",xmas:"Santa's sleigh",gift:'an exploding present',cane:'a candy cane',snowball:'a snowball',deer:'a reindeer',icicle:'an icicle',jetbullet:"Victor's F-16 guns",rocket:"a rocket from Victor's F-16",justine:'Justine',shard:'a star shard',ring:'a gravity wave',mine:'a homing mine',wall:'a laser wall',comet:'a comet',dad:'Dad',worker:"one of Rossi's workers",wrench:'a flying wrench',truck:"Rossi's truck",mom:'Vanessa',code:"a chunk of Cedric's code",rock:'an asteroid',nado:'a shitnado',plane:'an ASL plane',moto:"Matthias' motorbike",bert:'Bert sprinting after a critter',hack:"a chunk of Cedric's code",booger:'a booger comet',disco:'a disco ball'};
 const EV_GAP_MIN=5,EV_GAP_MAX=10; // quiet break between events, in seconds
 const EV_EVERY=15,EV_HAZ_START=3.2,EV_HAZ_LEN=6.5;
 
@@ -506,6 +555,7 @@ const MODES={
   story:   {name:'Story',     coll:'pilots_s2',      desc:'Zones, bosses and perks.',                    perks:true, zones:true, gap:[5,10],first:15},
   classic: {name:'Classic',   coll:'pilots_classic_s2',desc:'No perks, no bosses: the original game.',     perks:false,zones:false,gap:[5,10],first:15},
   hardcore:{name:'Hardcore',  coll:'pilots_hardcore_s2',desc:'One life, no shields. Events every 5 s.',     perks:true, zones:true, gap:[5,5], first:6,oneLife:true},
+  boss:    {name:'Boss challenge',coll:'',desc:'',perks:false,zones:false,gap:[999,999],first:1e9,oneLife:true},
   rush:    {name:'Event Rush',coll:'pilots_rush_s2', desc:'Events back to back.',                        perks:true, zones:true, gap:[.8,.8],first:3}
 };
 const MODE_IDS=['story','classic','hardcore','rush'];
@@ -531,6 +581,11 @@ const bgDream=cx.createLinearGradient(0,0,0,H);bgDream.addColorStop(0,'#04030c')
 function toast(txt,col){toasts.push({txt,col:col||'#ffd35a',life:3.2});if(toasts.length>3)toasts.shift()}
 
 /* ---------- achievements (badges) and ship skins ---------- */
+/* ======================= COINS, MISSIONS, SHOP, BOSS CHALLENGES ======================= */
+let meta={coins:0,owned:{},boosts:{},trail:'',ch:{},chw:0,missions:[],mlvl:0,runs:0};
+try{Object.assign(meta,JSON.parse(ls.get('sd_meta')||'{}')||{})}catch(e){}
+const saveMeta=()=>ls.set('sd_meta',JSON.stringify(meta));
+
 let stats={};try{stats=JSON.parse(ls.get('sd_stats')||'{}')||{}}catch(e){stats={}}
 const saveStats=()=>ls.set('sd_stats',JSON.stringify(stats));
 const BADGES=[
@@ -542,6 +597,8 @@ const BADGES=[
   {id:'hole',  ab:'BH', col:'#b9a3ff',name:'Beat the black hole',          ok:s=>(s.hole||0)>=1},
   {id:'luca',  ab:'AU', col:'#e8c46a',name:"Passed Luca's audit",          ok:s=>(s.luca||0)>=1},
   {id:'awake', ab:'WK', col:'#5ad1c4',name:"Woke up from Victor's dreams", ok:s=>(s.awake||0)>=1},
+  {id:'xmas',  ab:'XM', col:'#e23b3b',name:'Saved Christmas',               ok:s=>(s.xmas||0)>=1},
+  {id:'gaunt', ab:'GT', col:'#ffd35a',name:'Beat the boss gauntlet',        ok:s=>(s.gaunt||0)>=1},
   {id:'gold5', ab:'G5', col:'#ffd35a',name:'Survived 5 golden events',     ok:s=>(s.golden||0)>=5}
 ];
 const SKINS=[
@@ -550,7 +607,14 @@ const SKINS=[
   {id:'peach',  name:'Peach',     hint:"Beat Chloe's peach",          ok:s=>(s.peach||0)>=1,   w:'#3faa4f',h:'#ffb48a',h2:'#ff8a6b',c:'#ffe0d0'},
   {id:'truck',  name:'Stef truck',hint:'Beat Stef HQ',                ok:s=>(s.stef||0)>=1},
   {id:'void',   name:'Void',      hint:'Beat the black hole',         ok:s=>(s.hole||0)>=1,    w:'#7b4dff',h:'#1a1030',h2:'#2c1c52',c:'#b9a3ff'},
-  {id:'dream',  name:'Dreamer',   hint:"Wake up from Victor's dreams",ok:s=>(s.awake||0)>=1,   w:'#5ad1c4',h:'#1b2a6b',h2:'#2b3a8b',c:'#ffd35a'}
+  {id:'dream',  name:'Dreamer',   hint:"Wake up from Victor's dreams",ok:s=>(s.awake||0)>=1,   w:'#5ad1c4',h:'#1b2a6b',h2:'#2b3a8b',c:'#ffd35a'},
+  {id:'xmas',   name:'Christmas', hint:'Win Christmas Chaos',         ok:s=>(s.xmas||0)>=1,    w:'#2e8b3a',h:'#e23b3b',h2:'#ffffff',c:'#ffffff'},
+  {id:'champion',name:'Champion', hint:'Win the boss gauntlet',       ok:s=>(s.gaunt||0)>=1,   w:'#7b4dff',h:'#ffd35a',h2:'#7b4dff',c:'#ffffff'},
+  {id:'neon',   name:'Neon',      hint:'Shop: 400 coins',             ok:()=>!!meta.owned.skin_neon,  w:'#ff2bd6',h:'#0b0f1e',h2:'#39ff6a',c:'#39ff6a'},
+  {id:'camo',   name:'Camo',      hint:'Shop: 450 coins',             ok:()=>!!meta.owned.skin_camo,  w:'#3d4a26',h:'#6b7b45',h2:'#3d4a26',c:'#d9e1a0'},
+  {id:'ice',    name:'Ice',       hint:'Shop: 600 coins',             ok:()=>!!meta.owned.skin_ice,   w:'#6fc3ff',h:'#e6f7ff',h2:'#9fd8ff',c:'#4f8dff'},
+  {id:'lava',   name:'Lava',      hint:'Shop: 900 coins',             ok:()=>!!meta.owned.skin_lava,  w:'#ff5a1a',h:'#2a1410',h2:'#ff5a1a',c:'#ffd35a'},
+  {id:'galaxy', name:'Galaxy',    hint:'Shop: 1,500 coins',           ok:()=>!!meta.owned.skin_galaxy,w:'#7b4dff',h:'#1b1040',h2:'#ff7aa8',c:'#8fe6ff'}
 ];
 let skin=ls.get('sd_skin')||'classic';
 const SK=()=>{const s=SKINS.find(x=>x.id===skin);return s&&s.ok(stats)?s:SKINS[0]};
@@ -582,6 +646,12 @@ function drawShipShape(c,S,fl){
   c.fillStyle=S.c;c.beginPath();c.ellipse(0,-5,3.4,6,0,0,Math.PI*2);c.fill();
   c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.ellipse(-1,-7,1.1,2.4,0,0,Math.PI*2);c.fill();
   if(S.id==='dream'){c.fillStyle='#ffd35a';for(const [x,y] of [[-11,9],[11,9],[0,3],[-3,-12]])c.fillRect(x-1,y-1,2,2)}
+  if(S.id==='xmas'){c.fillStyle='#ffffff';c.beginPath();c.arc(0,-19,2.6,0,Math.PI*2);c.fill();for(const [x,y] of [[-12,11],[12,11]]){c.beginPath();c.arc(x,y,1.8,0,Math.PI*2);c.fill()}}
+  if(S.id==='neon'){c.strokeStyle='#ff2bd6';c.lineWidth=1.2;c.beginPath();c.moveTo(0,-19);c.quadraticCurveTo(9,-4,7,13);c.lineTo(-7,13);c.quadraticCurveTo(-9,-4,0,-19);c.stroke()}
+  if(S.id==='camo'){c.fillStyle='#3d4a26';for(const [x,y,r] of [[-3,2,2.6],[3,-10,2],[2,7,2.2]]){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}}
+  if(S.id==='lava'){c.strokeStyle='#ff7a1a';c.lineWidth=1;c.beginPath();c.moveTo(-3,-12);c.lineTo(1,-2);c.lineTo(-2,6);c.moveTo(1,-2);c.lineTo(4,4);c.stroke()}
+  if(S.id==='galaxy'){c.fillStyle='#ffffff';for(const [x,y] of [[-3,4],[3,-11],[2,8],[-12,10],[12,10]])c.fillRect(x-.8,y-.8,1.6,1.6)}
+  if(S.id==='champion'){c.fillStyle='#ffd35a';c.beginPath();c.moveTo(-5,-23);c.lineTo(-5,-27);c.lineTo(-2,-25);c.lineTo(0,-28);c.lineTo(2,-25);c.lineTo(5,-27);c.lineTo(5,-23);c.closePath();c.fill()}
   if(S.id==='peach'){c.fillStyle='#3faa4f';c.beginPath();c.ellipse(4,-20,5,2.2,-.5,0,Math.PI*2);c.fill()}
 }
 function drawSkinPreview(c,id,locked){const g=c.getContext('2d');g.clearRect(0,0,44,44);g.save();g.translate(22,22);g.scale(.85,.85);if(locked)g.globalAlpha=.28;drawShipShape(g,SKINS.find(s=>s.id===id),8);g.restore()}
@@ -596,6 +666,156 @@ $('skins').addEventListener('click',e=>{const b=e.target.closest('.skin');if(!b|
 /* ---------- mode picker ---------- */
 function renderModes(){$('modePick').innerHTML=MODE_IDS.map(id=>`<button class="mode" data-m="${id}" aria-pressed="${id===MODE}"><b>${MODES[id].name}</b><span>${MODES[id].desc}</span></button>`).join('')}
 $('modePick').addEventListener('click',e=>{const b=e.target.closest('.mode');if(!b)return;MODE=b.dataset.m;ls.set('sd_mode',MODE);renderModes();setBoardMode(MODE)});
+
+/* ---------- missions ---------- */
+const MT={
+  score:  {txt:n=>`Score ${n.toLocaleString()} in one run`,           lv:[2500,4000,6000,8000,11000,14000,18000,22000],rw:n=>Math.round(n/40)},
+  crys:   {txt:n=>`Grab ${n} crystals in one run`,                     lv:[6,10,14,18,24,30],                         rw:n=>n*7},
+  perks:  {txt:n=>`Pick ${n} perks in one run`,                        lv:[3,5,7,9,11],                               rw:n=>n*15},
+  zone:   {txt:n=>`Reach zone ${n} in Story mode`,                     lv:[2,3,4,5],                                  rw:n=>n*70},
+  classic:{txt:n=>`Score ${n.toLocaleString()} in Classic mode`,       lv:[1500,3000,5000,7000,9000],                 rw:n=>Math.round(n/30)},
+  hard:   {txt:n=>`Survive ${n} seconds in Hardcore`,                  lv:[30,45,60,90,120],                          rw:n=>Math.round(n*2.5)},
+  runs:   {txt:n=>`Play ${n} runs`,                                    lv:[3,5,8,12],                                 rw:n=>n*12},
+  vanessa:{txt:n=>`Escape Vanessa ${n} time${n>1?'s':''}`,             lv:[1,2,3,4,5],                                rw:n=>n*40,stat:1},
+  rossi:  {txt:n=>`Survive ${n} Rossi fight${n>1?'s':''}`,             lv:[1,2,3,4],                                  rw:n=>n*45,stat:1},
+  golden: {txt:n=>`Survive ${n} golden event${n>1?'s':''}`,            lv:[1,2,3,4],                                  rw:n=>n*45,stat:1},
+  peach:  {txt:()=>`Beat Chloe's peach`,                               lv:[1],                                        rw:()=>120,stat:1},
+  stef:   {txt:()=>`Beat Stef HQ`,                                     lv:[1],                                        rw:()=>160,stat:1},
+  hole:   {txt:()=>`Beat the black hole`,                              lv:[1],                                        rw:()=>200,stat:1},
+  luca:   {txt:()=>`Pass Luca's audit`,                                lv:[1],                                        rw:()=>260,stat:1},
+  bossch: {txt:()=>`Win any boss challenge`,                           lv:[1],                                        rw:()=>150}
+};
+const RUN_MT=['score','crys','perks','zone','classic','hard'];
+function mBase(t){return MT[t].stat?(stats[t]||0):t==='runs'?meta.runs:t==='bossch'?meta.chw:0}
+function newMission(){
+  const act=meta.missions.map(m=>m.t),tier=Math.floor(meta.mlvl/3);
+  const pool=Object.keys(MT).filter(t=>!act.includes(t)&&!(['stef','hole','luca'].includes(t)&&tier<1)&&!(t==='luca'&&tier<2));
+  const t=pool[Math.floor(Math.random()*pool.length)],L=MT[t].lv,n=L[Math.min(L.length-1,tier+Math.floor(Math.random()*2))];
+  return {t,n,base:mBase(t),best:0};
+}
+function mProg(m){return RUN_MT.includes(m.t)?m.best:Math.max(0,mBase(m.t)-m.base)}
+while(meta.missions.length<3)meta.missions.push(newMission());saveMeta();
+let mDoneRun=[];
+function checkMissions(run){
+  for(let i=0;i<meta.missions.length;i++){
+    const m=meta.missions[i];
+    if(run&&RUN_MT.includes(m.t)){
+      const v=m.t==='score'?score:m.t==='crys'?crystals:m.t==='perks'?runPerks:m.t==='zone'?(MODE==='story'?zone:0):m.t==='classic'?(MODE==='classic'?score:0):(MODE==='hardcore'?Math.floor(t):0);
+      if(v>m.best)m.best=v;
+    }
+    if(mProg(m)>=m.n){
+      const rw=MT[m.t].rw(m.n);meta.coins+=rw;meta.mlvl++;mDoneRun.push(MT[m.t].txt(m.n)+' (+'+rw+')');
+      toast('Mission complete! +'+rw+' coins','#ffd35a');
+      meta.missions[i]=newMission();
+    }
+  }
+  saveMeta();renderHub();
+}
+/* ---------- shop ---------- */
+const TRAILS=[
+  {id:'',       name:'Rocket fire',price:0,  cols:['#ff5a36','#ffd35a']},
+  {id:'ice',    name:'Frost',      price:250,cols:['#8fe6ff','#ffffff']},
+  {id:'toxic',  name:'Toxic',      price:250,cols:['#39ff6a','#b6ff3a']},
+  {id:'candy',  name:'Candy',      price:300,cols:['#ff7aa8','#ffffff']},
+  {id:'gold',   name:'Gold dust',  price:450,cols:['#ffd35a','#fff3c4']},
+  {id:'rainbow',name:'Rainbow',    price:700,cols:null}
+];
+const trailCol=()=>{const tr=TRAILS.find(x=>x.id===meta.trail)||TRAILS[0];return tr.cols?tr.cols[Math.random()<.5?0:1]:`hsl(${(t*240+Math.random()*40)%360},95%,62%)`};
+const BOOSTS=[
+  {id:'shield',name:'Shield start',price:50, desc:'Start your next run with a shield.'},
+  {id:'life',  name:'Spare life',  price:120,desc:'Start your next run with one extra life.'},
+  {id:'perk',  name:'Quick perk',  price:90, desc:'Get a perk pick right at the start.'}
+];
+const SHOP_SKINS=[['neon',400],['camo',450],['ice',600],['lava',900],['galaxy',1500]];
+let shopTab='skins';
+function buy(kind,id,price){
+  if(meta.coins<price)return;
+  if(kind==='boost'){if((meta.boosts[id]||0)>=5)return;meta.boosts[id]=(meta.boosts[id]||0)+1}
+  else meta.owned[kind+'_'+id]=1;
+  meta.coins-=price;saveMeta();
+  if(kind==='skin'){skin=id;ls.set('sd_skin',skin)}
+  if(kind==='trail')meta.trail=id;
+  saveMeta();renderPilotExtras();renderHub();
+}
+function renderShop(){
+  const C=meta.coins;
+  $('shopCoins').textContent=C.toLocaleString();
+  document.querySelectorAll('#shopTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===shopTab));
+  let h='';
+  if(shopTab==='skins')h=SHOP_SKINS.map(([id,p])=>{const S=SKINS.find(s=>s.id===id),own=!!meta.owned['skin_'+id],on=SK().id===id;
+    return `<div class="card"><canvas width="44" height="44" data-s="${id}"></canvas><b>${S.name}</b>${own?`<button class="buy" data-a="equip" data-k="skin" data-id="${id}"${on?' disabled':''}>${on?'Equipped':'Equip'}</button>`:`<button class="buy" data-a="buy" data-k="skin" data-id="${id}" data-p="${p}"${C<p?' disabled':''}>${p} coins</button>`}</div>`}).join('');
+  else if(shopTab==='trails')h=TRAILS.map(tr=>{const own=!tr.price||meta.owned['trail_'+tr.id],on=meta.trail===tr.id;
+    const sw=tr.cols?`linear-gradient(90deg,${tr.cols[0]},${tr.cols[1]})`:'linear-gradient(90deg,#ff3d3d,#ffd35a,#39ff6a,#4f8dff,#b9a3ff)';
+    return `<div class="card"><i class="sw" style="background:${sw}"></i><b>${tr.name}</b>${own?`<button class="buy" data-a="equip" data-k="trail" data-id="${tr.id}"${on?' disabled':''}>${on?'Equipped':'Equip'}</button>`:`<button class="buy" data-a="buy" data-k="trail" data-id="${tr.id}" data-p="${tr.price}"${C<tr.price?' disabled':''}>${tr.price} coins</button>`}</div>`}).join('');
+  else h=BOOSTS.map(b=>{const n=meta.boosts[b.id]||0;
+    return `<div class="card wide"><b>${b.name} <small>x${n}</small></b><span>${b.desc}</span><button class="buy" data-a="buy" data-k="boost" data-id="${b.id}" data-p="${b.price}"${C<b.price||n>=5?' disabled':''}>${n>=5?'Max 5':b.price+' coins'}</button></div>`}).join('')+'<p class="fine">Boosts are used up automatically at the start of your next run (not in Hardcore, Classic or boss challenges where they do not apply).</p>';
+  $('shopGrid').innerHTML=h;
+  document.querySelectorAll('#shopGrid canvas').forEach(c=>drawSkinPreview(c,c.dataset.s,false));
+}
+/* ---------- boss challenges ---------- */
+const CHALLENGES=[
+  {id:'peach',name:'Peach Fury',     boss:['peach'],zones:[1],hp:1.6,hard:1.45,reward:250, desc:"Chloe's peach with 60% more health and much faster attacks."},
+  {id:'stef', name:'Stef Rush Hour', boss:['stef'], zones:[2],hp:1.5,hard:1.5, reward:300, desc:'More workers, more trucks, no mercy.'},
+  {id:'hole', name:'Event Horizon',  boss:['hole'], zones:[3],hp:1.5,hard:1.35,reward:350, desc:'Stronger gravity and rings far more often.'},
+  {id:'luca', name:'Full Audit',     boss:['luca'], zones:[4],hp:1.6,hard:1.6, reward:400, desc:'Luca fires his questions much faster.'},
+  {id:'gaunt',name:'Boss Gauntlet',  boss:['peach','stef','hole','luca'],zones:[1,2,3,4],hp:1.2,hard:1.2,reward:1000,skin:'champion',desc:'All four bosses in a row. Unlocks the Champion skin.'},
+  {id:'xmas', name:'Christmas Chaos',boss:['xmas'], zones:[1],hp:1,  hard:1,   reward:600, skin:'xmas',xmas:1,desc:"Santa has gone rogue: exploding presents, snowballs, reindeer stampedes and icicle rain. Unlocks the Christmas skin."}
+];
+let CH=null,chRetry=null,HARD=1,HPM=1,chPrevMode='story';
+function renderBossList(){
+  $('bossList').innerHTML=CHALLENGES.map(c=>{const w=meta.ch[c.id]||0;
+    return `<div class="ch${c.xmas?' xm':''}"><div><b>${c.name}</b>${w?' <small class="won">Won x'+w+'</small>':''}<span>${c.desc}</span><span class="rw">${w?'Replay: '+Math.round(c.reward/4)+' coins':'First win: '+c.reward+' coins'}${c.skin?' + '+(SKINS.find(s=>s.id===c.skin)||{}).name+' skin':''}</span></div><button class="go sm" data-c="${c.id}">Fight</button></div>`}).join('');
+}
+function startChallenge(id){
+  const c=CHALLENGES.find(x=>x.id===id);if(!c)return;
+  if(!CH)chPrevMode=MODE;
+  CH={...c,idx:0};chRetry=id;MODE='boss';HARD=c.hard;HPM=c.hp;
+  start0();
+  zone=c.zones[0];startBoss(c.boss[0]);
+  if(c.xmas)Music.setZone(2);
+}
+function chBossDone(key){
+  bump(key==='xmas'?'xmas':key);
+  CH.idx++;boss=null;bullets=[];haz=[];
+  if(CH.idx<CH.boss.length){zone=CH.zones[CH.idx];ship.inv=2;toast('Next boss incoming...','#ffd35a');startBoss(CH.boss[CH.idx]);return}
+  challengeOver(true);
+}
+function challengeOver(win){
+  if(state==='over')return;state='over';Music.stop();Music.sting();
+  const c=CH;let msg='';
+  if(win){
+    const first=!meta.ch[c.id],rw=first?c.reward:Math.round(c.reward/4);
+    meta.ch[c.id]=(meta.ch[c.id]||0)+1;meta.chw++;meta.coins+=rw;saveMeta();
+    if(c.id==='gaunt')bump('gaunt');
+    msg='+'+rw+' coins'+(first&&c.skin?' · '+(SKINS.find(s=>s.id===c.skin)||{}).name+' skin unlocked!':'');
+    checkMissions(false);
+  }
+  $('overTitle').textContent=win?'Challenge complete!':'Challenge failed';
+  $('overMode').textContent='Boss challenge · '+c.name;
+  $('finalScore').textContent=win?'WIN':(c.boss.length>1?'Boss '+(c.idx+1)+'/'+c.boss.length:'Try again');
+  $('overInfo').textContent=win?'You survived '+t.toFixed(1)+'s without a single hit.':'Taken out by '+(KILLER[killer]||'something')+' after '+t.toFixed(1)+'s';
+  $('overNote').textContent=msg;
+  $('againBtn').textContent=win?'Fight again':'Retry';$('menuBtn').textContent='Back to menu';
+  show('ovOver');$('pauseBtn').hidden=true;renderBossList();renderHub();
+}
+function leaveChallenge(){if(CH||MODE==='boss'){MODE=chPrevMode}CH=null;chRetry=null;HARD=1;HPM=1;$('overTitle').textContent='Ship destroyed';$('againBtn').textContent='Fly again';$('menuBtn').textContent='Change mode'}
+/* ---------- hub (start screen buttons + overlays) ---------- */
+function renderHub(){
+  $('coinCount').textContent=meta.coins.toLocaleString();
+  $('misList').innerHTML=meta.missions.map(m=>{const p=Math.min(m.n,mProg(m)),pc=Math.round(p/m.n*100);
+    return `<div class="mis"><div class="mt"><b>${MT[m.t].txt(m.n)}</b><span>+${MT[m.t].rw(m.n)}</span></div><div class="bar"><i style="width:${pc}%"></i></div><small>${p.toLocaleString()} / ${m.n.toLocaleString()}</small></div>`}).join('');
+  if(!$('ovShop').hidden)renderShop();
+}
+const hubOpen=()=>!$('ovMis').hidden||!$('ovShop').hidden||!$('ovBoss').hidden;
+$('hubMis').onclick=()=>{renderHub();show('ovMis')};
+$('hubShop').onclick=()=>{show('ovShop');renderShop()};
+$('hubBoss').onclick=()=>{renderBossList();show('ovBoss')};
+document.querySelectorAll('.backBtn').forEach(b=>b.onclick=()=>{show('ovReady');$('pauseBtn').hidden=true});
+$('shopTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;shopTab=b.dataset.t;renderShop()});
+$('shopGrid').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||b.disabled)return;
+  if(b.dataset.a==='buy')buy(b.dataset.k,b.dataset.id,+b.dataset.p);
+  else{if(b.dataset.k==='skin'){skin=b.dataset.id;ls.set('sd_skin',skin)}else{meta.trail=b.dataset.id;saveMeta()}renderPilotExtras();renderShop()}});
+$('bossList').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b)startChallenge(b.dataset.c)});
 
 function resetExtra(){
   zone=1;zt=0;st=0;boss=null;mines=[];dream=[];grenT=rnd(4,6);sheepT=rnd(8,11);clockT=rnd(5,8);walls=[];comets=[];cmarks=[];mineT=rnd(8,12);wallT=rnd(14,18);cometT=rnd(10,14);
@@ -690,7 +910,8 @@ function updateZoneHazards(dt){
 }
 
 /* ---------- bosses: Chloe's peach (1500), Stef HQ (4000), the black hole (6000) ---------- */
-function startBoss(kind){
+function startBoss(kind){startBoss0(kind);if(HPM!==1)for(const w of boss.wps){w.max=Math.round(w.max*HPM);w.hp=w.max}}
+function startBoss0(kind){
   for(const r of rocks)burst(r.x,r.y,'#9b8b7d',6,120);
   rocks=[];haz=[];mines=[];dream=[];walls=[];comets=[];cmarks=[];ev=null;ev2=null;rossi=null;bullets=[];goldEv=null;evWasBusy=0;fireT=0;
   if(kind==='peach')boss={kind,ph:'intro',pt:0,x:W/2,y:-150,ty:140,R:88,a1:2,a2:5,name:"Chloe's peach",col:'#ff7aa8',intro:4,
@@ -699,6 +920,8 @@ function startBoss(kind){
     wps:[-130,0,130].map(dx=>({dx,dy:46,hp:24,max:24,fl:0,open:0})),lines:[['TAKE THE STEF TRUCK','TO GET BACK TO SPACE'],["FIGHT WITH ROSSI'S EMPLOYEES",'TO RETURN TO SPACE AND',"ESCAPE CHLOE'S PEACH"]]};
   else if(kind==='luca')boss={kind,ph:'intro',pt:0,x:W/2,y:-160,ty:150,qT:1.6,fanT:4.5,name:'Luca the auditor',col:'#e8c46a',intro:5,
     wps:[[-24,-8],[24,-8],[0,92]].map(([dx,dy])=>({dx,dy,hp:16,max:16,fl:0})),lines:[['LUCA IS AUDITING THIS DREAM'],['HE DECIDED TO SHUT IT DOWN']]};
+  else if(kind==='xmas')boss={kind,ph:'intro',pt:0,x:W/2-15,y:-140,ty:118,giftT:2.4,snowT:1.6,deerT:4,iceT:3,warn:0,lane:0,dir:1,icw:[],name:"Santa's rogue sleigh",col:'#e23b3b',intro:5,
+    wps:[[-70,-8],[0,-36],[120,-3]].map(([dx,dy])=>({dx,dy,hp:26,max:26,fl:0})),lines:[['SANTA HAS GONE ROGUE'],['YOU ARE ON THE NAUGHTY LIST']]};
   else boss={kind:'hole',ph:'intro',pt:0,x:W/2,y:200,size:0,spin:0,ringT:3,shardT:2.4,rings:[],name:'The black hole',col:'#b9a3ff',intro:4,
     wps:[0,1,2,3].map(i=>({ang:i*Math.PI/2,hp:14,max:14,fl:0})),lines:[['DEFEAT THE BLACK HOLE',"TO ENTER VICTOR'S",'LUCID DREAMS']]};
 }
@@ -708,7 +931,7 @@ function bossHit(x,y){ // a player shot at (x,y): damage a weak point if it hits
   if(!boss||boss.ph!=='fight')return false;
   for(const w of boss.wps){
     if(w.hp<=0)continue;const p=wpPos(w);
-    const on=boss.kind==='stef'?(Math.abs(x-p.x)<36&&Math.abs(y-p.y)<28):boss.kind==='luca'&&w===boss.wps[2]?(Math.abs(x-p.x)<30&&Math.abs(y-p.y)<38):Math.hypot(x-p.x,y-p.y)<(boss.kind==='luca'?19:17);
+    const on=boss.kind==='stef'?(Math.abs(x-p.x)<36&&Math.abs(y-p.y)<28):boss.kind==='luca'&&w===boss.wps[2]?(Math.abs(x-p.x)<30&&Math.abs(y-p.y)<38):Math.hypot(x-p.x,y-p.y)<(boss.kind==='xmas'?(w===boss.wps[0]?28:20):boss.kind==='luca'?19:17);
     if(on){w.hp--;w.fl=.1;burst(x,y,boss.col,5,120);if(w.hp<=0){burst(p.x,p.y,boss.col,30,240);burst(p.x,p.y,'#ffffff',12,160);shake=.3}return true}
   }
   if(boss.kind==='stef'&&y<boss.y+72&&Math.abs(x-boss.x)<200)return true;
@@ -725,9 +948,10 @@ function updateBoss(dt){
     bullets=bullets.filter(s=>!s.dead);pshots=pshots.filter(s=>!s.dead);
     if(bossHpLeft()<=0){b.ph='dying';b.pt=0;for(const h of haz)if(h.kind==='worker'&&h.hp>0)h.phase='flee'}
   }
-  if(b.kind==='peach')updPeach(b,dt);else if(b.kind==='stef')updStef(b,dt);else if(b.kind==='luca')updLuca(b,dt);else updHole(b,dt);
+  if(b.kind==='peach')updPeach(b,dt);else if(b.kind==='stef')updStef(b,dt);else if(b.kind==='luca')updLuca(b,dt);else if(b.kind==='xmas')updXmas(b,dt);else updHole(b,dt);
 }
 function bossDone(next,key){
+  if(CH){chBossDone(key);return}
   boss=null;bullets=[];haz=[];bonus+=300;bump(key);
   enterZone(next);
   toast('Boss defeated! +300','#ffd35a');
@@ -737,8 +961,8 @@ function updPeach(b,dt){
   if(b.ph==='fight'){
     b.x=W/2+Math.sin(b.pt*.7)*70;b.y=b.ty+Math.sin(b.pt*1.3)*8;
     const rage=bossHpLeft()<bossHpMax()*.5?.7:1;
-    b.a1-=dt;if(b.a1<=0){b.a1=1.7*rage;const a0=Math.atan2(ship.y-(b.y+60),ship.x-b.x);for(const da of [-.22,0,.22])haz.push({kind:'pit',x:b.x,y:b.y+60,vx:Math.cos(a0+da)*240,vy:Math.sin(a0+da)*240,r:7,a:0})}
-    b.a2-=dt;if(b.a2<=0){b.a2=4.6*rage;for(let i=0;i<9;i++){const a=Math.PI*(.22+.56*i/8);haz.push({kind:'juice',x:b.x,y:b.y+70,vx:Math.cos(a)*190,vy:Math.sin(a)*190,r:6,a:0})}}
+    b.a1-=dt;if(b.a1<=0){b.a1=1.7*rage/HARD;const a0=Math.atan2(ship.y-(b.y+60),ship.x-b.x);for(const da of [-.22,0,.22])haz.push({kind:'pit',x:b.x,y:b.y+60,vx:Math.cos(a0+da)*240,vy:Math.sin(a0+da)*240,r:7,a:0})}
+    b.a2-=dt;if(b.a2<=0){b.a2=4.6*rage/HARD;for(let i=0;i<9;i++){const a=Math.PI*(.22+.56*i/8);haz.push({kind:'juice',x:b.x,y:b.y+70,vx:Math.cos(a)*190,vy:Math.sin(a)*190,r:6,a:0})}}
     if(Math.hypot(ship.x-b.x,ship.y-b.y)<b.R*.9+ship.r*.6)shipHit('peach',null);
   }else if(b.ph==='dying'){
     if(Math.random()<.5)burst(b.x+rnd(-70,70),b.y+rnd(-70,70),Math.random()<.5?'#ff9a76':'#ffd1dc',8,160);shake=.15;
@@ -756,12 +980,12 @@ function updStef(b,dt){
     for(const w of b.wps)if(w.open)w.open=Math.max(0,w.open-dt);
     b.spawnT-=dt;
     if(b.spawnT<=0){
-      b.spawnT=2.6;const crew=haz.filter(h=>h.kind==='worker'&&h.hp>0&&h.phase!=='flee').length,open=b.wps.filter(w=>w.hp>0);
+      b.spawnT=2.6/HARD;const crew=haz.filter(h=>h.kind==='worker'&&h.hp>0&&h.phase!=='flee').length,open=b.wps.filter(w=>w.hp>0);
       if(open.length&&crew<3){const w=open[Math.floor(Math.random()*open.length)],x=b.x+w.dx;w.open=.6;
         haz.push({kind:'worker',x,y:b.y+60,bx:x,ty:rnd(235,290),phase:'enter',hp:3,r:16,t:0,ph:rnd(0,6),throwT:rnd(1.4,2.4),flash:0,face:1,walk:0,gone:0})}
     }
     if(b.warn>0){b.warn-=dt;if(b.warn<=0){b.warn=0;haz.push({kind:'truck',x:b.dir>0?-110:W+110,y:b.lane,dir:b.dir,gone:0,label:'STEF'})}}
-    else{b.laneT-=dt;if(b.laneT<=0&&!haz.some(h=>h.kind==='truck')){b.laneT=rnd(4,5.5);b.warn=1.3;b.lane=Math.max(330,Math.min(H-50,ship.y));b.dir=Math.random()<.5?1:-1}}
+    else{b.laneT-=dt;if(b.laneT<=0&&!haz.some(h=>h.kind==='truck')){b.laneT=rnd(4,5.5)/HARD;b.warn=1.3;b.lane=Math.max(330,Math.min(H-50,ship.y));b.dir=Math.random()<.5?1:-1}}
   }else if(b.ph==='dying'){
     if(Math.random()<.6)burst(b.x+rnd(-190,190),b.y+rnd(-50,60),Math.random()<.5?'#ff7a1a':'#ffd35a',8,180);shake=.15;
     if(b.pt>1.6){b.ph='exit';b.pt=0;b.rx=-130;b.warn=0}
@@ -776,12 +1000,12 @@ function updHole(b,dt){
   b.spin+=dt*.8;
   if(b.ph==='intro'){b.size=Math.min(1,b.pt/2);if(b.pt>=b.intro){b.ph='fight';b.pt=0}return}
   if(b.ph==='fight'){
-    const dx=b.x-ship.x,dy=b.y-ship.y,d=Math.hypot(dx,dy)||1,pull=Math.min(150,28000/d);
+    const dx=b.x-ship.x,dy=b.y-ship.y,d=Math.hypot(dx,dy)||1,pull=Math.min(150*HARD,28000*HARD/d);
     ship.x+=dx/d*pull*dt;ship.y+=dy/d*pull*dt;
     if(d<34+ship.r*.5){shipHit('hole',null);if(state!=='play')return}
     const rage=bossHpLeft()<bossHpMax()*.5?.75:1;
-    b.ringT-=dt;if(b.ringT<=0){b.ringT=3.3*rage;b.rings.push({r:40,gap:Math.PI/2+rnd(-.7,.7),gw:1.15})}
-    b.shardT-=dt;if(b.shardT<=0){b.shardT=2.1*rage;const al=b.wps.filter(w=>w.hp>0);if(al.length){const p=wpPos(al[Math.floor(Math.random()*al.length)]),a=Math.atan2(ship.y-p.y,ship.x-p.x);haz.push({kind:'shard',x:p.x,y:p.y,vx:Math.cos(a)*220,vy:Math.sin(a)*220,r:6,a:0})}}
+    b.ringT-=dt;if(b.ringT<=0){b.ringT=3.3*rage/HARD;b.rings.push({r:40,gap:Math.PI/2+rnd(-.7,.7),gw:1.15})}
+    b.shardT-=dt;if(b.shardT<=0){b.shardT=2.1*rage/HARD;const al=b.wps.filter(w=>w.hp>0);if(al.length){const p=wpPos(al[Math.floor(Math.random()*al.length)]),a=Math.atan2(ship.y-p.y,ship.x-p.x);haz.push({kind:'shard',x:p.x,y:p.y,vx:Math.cos(a)*220,vy:Math.sin(a)*220,r:6,a:0})}}
     for(const g of b.rings){
       g.r+=125*dt;const dd=Math.hypot(ship.x-b.x,ship.y-b.y);
       if(Math.abs(dd-g.r)<7+ship.r*.6){let an=Math.atan2(ship.y-b.y,ship.x-b.x)-g.gap;an=Math.atan2(Math.sin(an),Math.cos(an));if(Math.abs(an)>g.gw/2){shipHit('ring',null);if(state!=='play')return}}
@@ -906,6 +1130,96 @@ function drawJetFx(){
   }
 }
 
+/* ---------- Christmas boss: Santa's rogue sleigh (boss challenge only) ---------- */
+let snow=[];for(let i=0;i<70;i++)snow.push({x:Math.random()*480,y:Math.random()*640,s:.5+Math.random()*1.8,v:30+Math.random()*50});
+function updXmas(b,dt){
+  if(b.ph==='intro'){b.y+=(b.ty-b.y)*Math.min(1,dt*1.3);if(b.pt>=b.intro){b.ph='fight';b.pt=0}return}
+  if(b.ph==='fight'){
+    const rage=bossHpLeft()<bossHpMax()*.5;
+    b.x=W/2-15+Math.sin(b.pt*.55)*95;b.y=b.ty+Math.sin(b.pt*1.4)*12;
+    // exploding presents
+    b.giftT-=dt;if(b.giftT<=0){b.giftT=rage?1.7:2.3;haz.push({kind:'gift',x:b.x-70,y:b.y+20,vx:rnd(-40,40),vy:rnd(130,170),r:11,a:0,fuse:rnd(1.1,1.6),col:['#e23b3b','#2e8b3a','#4f8dff','#ffd35a'][Math.floor(Math.random()*4)]})}
+    // snowball spread at you
+    b.snowT-=dt;if(b.snowT<=0){b.snowT=rage?1.05:1.35;const ox=b.x,oy=b.y+10,a0=Math.atan2(ship.y-oy,ship.x-ox);for(const da of rage?[-.32,-.16,0,.16,.32]:[-.22,0,.22])haz.push({kind:'snowball',x:ox,y:oy,vx:Math.cos(a0+da)*235,vy:Math.sin(a0+da)*235,r:7,a:0})}
+    // reindeer stampede across your lane
+    if(b.warn>0){b.warn-=dt;if(b.warn<=0){b.warn=0;for(let i=0;i<(rage?3:2);i++)haz.push({kind:'deer',x:b.dir>0?-60-i*70:W+60+i*70,y:b.lane,dir:b.dir,r:17,a:0,gone:0,leg:0})}}
+    else{b.deerT-=dt;if(b.deerT<=0&&!haz.some(h=>h.kind==='deer')){b.deerT=rnd(4.5,6);b.warn=1.25;b.lane=Math.max(300,Math.min(H-40,ship.y));b.dir=Math.random()<.5?1:-1}}
+    // icicle rain (second half)
+    if(rage){b.iceT-=dt;if(b.iceT<=0){b.iceT=4.2;b.icw=[];const n=4;for(let i=0;i<n;i++)b.icw.push({x:rnd(30,W-30),t:.95})}}
+    if(b.icw)for(const c of b.icw){c.t-=dt;if(c.t<=0&&!c.done){c.done=1;for(let k=0;k<3;k++)haz.push({kind:'icicle',x:c.x+rnd(-6,6),y:-20-k*45,vx:0,vy:720,r:7,a:0})}}
+    if(b.icw)b.icw=b.icw.filter(c=>c.t>-.3);
+    if(Math.hypot(ship.x-b.x,ship.y-b.y)<52+ship.r*.5)shipHit('xmas',null);
+  }else if(b.ph==='dying'){
+    if(Math.random()<.6)burst(b.x+rnd(-110,110),b.y+rnd(-30,40),['#e23b3b','#2e8b3a','#ffffff','#ffd35a'][Math.floor(Math.random()*4)],8,190);shake=.15;
+    if(b.pt>1.6){b.ph='exit';b.pt=0}
+  }else{ b.x+=300*dt;b.y-=170*dt;if(b.pt>=2)bossDone(0,'xmas') }
+}
+function updXmasHaz(h,dt){ // returns true if handled
+  if(h.kind==='gift'){h.x+=h.vx*dt;h.y+=h.vy*dt;h.fuse-=dt;h.a+=dt;if(h.fuse<=0){h.dead=1;burst(h.x,h.y,h.col,16,200);burst(h.x,h.y,'#ffffff',8,140);for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;haz.push({kind:'cane',x:h.x,y:h.y,vx:Math.cos(a)*195,vy:Math.sin(a)*195,r:6,a:0})}}return true}
+  if(h.kind==='deer'){h.x+=h.dir*540*dt;h.leg+=dt;if(h.dir>0?h.x>W+120:h.x<-120)h.gone=1;return true}
+  if(h.kind==='cane'||h.kind==='snowball'){h.x+=h.vx*dt;h.y+=h.vy*dt;h.a+=dt;return true}
+  return false;
+}
+function drawXmasSnow(){
+  for(const f of snow){f.y+=f.v*(1/60);f.x+=Math.sin(f.y*.03)*.3;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}cx.fillStyle='rgba(255,255,255,.75)';cx.beginPath();cx.arc(f.x,f.y,f.s,0,Math.PI*2);cx.fill()}
+}
+function drawXmas(b){
+  drawXmasSnow();
+  cx.save();cx.translate(b.x,b.y);
+  // reins + reindeer pulling the sleigh (to the right)
+  cx.strokeStyle='#c9a24a';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(30,-4);cx.lineTo(78,0);cx.stroke();
+  drawReindeer(95,4,1,b.pt,true,b.wps[2]);
+  // sleigh body
+  cx.fillStyle='#b81f2a';cx.beginPath();cx.moveTo(-60,-14);cx.lineTo(40,-14);cx.quadraticCurveTo(52,-14,48,4);cx.lineTo(42,18);cx.lineTo(-56,18);cx.quadraticCurveTo(-66,6,-60,-14);cx.fill();
+  cx.fillStyle='#ffd35a';cx.fillRect(-58,-16,98,4);cx.fillRect(-54,8,92,3);
+  cx.strokeStyle='#ffd35a';cx.lineWidth=3;cx.beginPath();cx.moveTo(-58,26);cx.lineTo(44,26);cx.quadraticCurveTo(58,26,54,14);cx.stroke();
+  cx.beginPath();cx.moveTo(-40,18);cx.lineTo(-40,26);cx.moveTo(24,18);cx.lineTo(24,26);cx.stroke();
+  // gift sack (weak point 1)
+  const s=b.wps[0];
+  if(s.hp>0){cx.fillStyle=s.fl>0?'#ffffff':'#8a5a2b';cx.beginPath();cx.ellipse(s.dx,s.dy,26,24,0,0,Math.PI*2);cx.fill();cx.fillStyle='#6b4420';cx.fillRect(s.dx-6,s.dy-26,12,8);
+    for(const [gx,gy,gc] of [[-12,-28,'#2e8b3a'],[8,-30,'#4f8dff']]){cx.fillStyle=gc;cx.fillRect(s.dx+gx-6,s.dy+gy-6,12,12);cx.fillStyle='#ffd35a';cx.fillRect(s.dx+gx-1,s.dy+gy-6,2,12)}}
+  else{cx.fillStyle='#3a2a1a';cx.beginPath();cx.ellipse(s.dx,s.dy+8,22,10,0,0,Math.PI*2);cx.fill()}
+  // Santa (weak point 2 = his face)
+  const sa=b.wps[1];
+  cx.fillStyle='#c8202c';cx.beginPath();cx.ellipse(0,-14,20,18,0,0,Math.PI*2);cx.fill();
+  cx.fillStyle='#ffffff';cx.fillRect(-20,-6,40,5);
+  cx.fillStyle=sa.fl>0?'#ffffff':(sa.hp>0?'#f1c7a1':'#9aa3b8');cx.beginPath();cx.arc(0,-36,11,0,Math.PI*2);cx.fill();
+  cx.fillStyle='#ffffff';cx.beginPath();cx.moveTo(-11,-34);cx.quadraticCurveTo(0,-14,11,-34);cx.fill(); // beard
+  cx.fillStyle='#16161c';if(sa.hp>0){cx.fillRect(-6,-41,4,2);cx.fillRect(2,-41,4,2);cx.fillRect(-7,-44,5,1.5);cx.fillRect(2,-44,5,1.5)} // angry brows
+  else{cx.font='700 9px sans-serif';cx.textAlign='center';cx.fillText('x  x',0,-37);cx.textAlign='start'}
+  cx.fillStyle='#c8202c';cx.beginPath();cx.moveTo(-11,-42);cx.lineTo(11,-42);cx.lineTo(18,-58);cx.closePath();cx.fill();
+  cx.fillStyle='#ffffff';cx.fillRect(-12,-44,24,4);cx.beginPath();cx.arc(19,-58,3.5,0,Math.PI*2);cx.fill();
+  cx.restore();
+  // hp rings
+  if(b.ph==='fight')for(const w of b.wps){if(w.hp<=0)continue;const p=wpPos(w);cx.strokeStyle='#fff3c4';cx.lineWidth=2;cx.beginPath();cx.arc(p.x,p.y,w===b.wps[0]?32:20,-Math.PI/2,-Math.PI/2+Math.PI*2*w.hp/w.max);cx.stroke()}
+}
+function drawReindeer(x,y,dir,tt,nose,wp){
+  cx.save();cx.translate(x,y);cx.scale(dir,1);
+  const lg=Math.sin(tt*16)*4;
+  cx.strokeStyle='#5a3418';cx.lineWidth=3;cx.beginPath();cx.moveTo(-12,6);cx.lineTo(-14+lg,18);cx.moveTo(-5,6);cx.lineTo(-3-lg,18);cx.moveTo(6,6);cx.lineTo(8+lg,18);cx.moveTo(12,6);cx.lineTo(10-lg,18);cx.stroke();
+  cx.fillStyle='#8a5a2b';cx.beginPath();cx.ellipse(0,0,17,9,0,0,Math.PI*2);cx.fill();
+  cx.beginPath();cx.ellipse(18,-9,7,6,-.3,0,Math.PI*2);cx.fill();
+  cx.strokeStyle='#d9c08a';cx.lineWidth=2;cx.beginPath();cx.moveTo(16,-14);cx.lineTo(13,-24);cx.lineTo(9,-26);cx.moveTo(13,-21);cx.lineTo(17,-25);cx.moveTo(20,-14);cx.lineTo(22,-24);cx.lineTo(26,-26);cx.stroke();
+  cx.fillStyle='#16161c';cx.beginPath();cx.arc(20,-11,1.4,0,Math.PI*2);cx.fill();
+  if(nose){const alive=!wp||wp.hp>0;cx.fillStyle=wp&&wp.fl>0?'#ffffff':alive?'#ff2a2a':'#552222';cx.beginPath();cx.arc(25,-7,alive?4.5:3,0,Math.PI*2);cx.fill();
+    if(alive){cx.fillStyle='rgba(255,60,60,.25)';cx.beginPath();cx.arc(25,-7,10,0,Math.PI*2);cx.fill()}}
+  cx.restore();
+}
+function drawXmasHaz(h){
+  cx.save();cx.translate(h.x,h.y);
+  if(h.kind==='gift'){cx.rotate(Math.sin(h.a*6)*.2);const bl=h.fuse<.45&&Math.floor(h.fuse*14)%2===0;cx.fillStyle=bl?'#ffffff':h.col;cx.fillRect(-10,-10,20,20);cx.fillStyle='#ffd35a';cx.fillRect(-2,-10,4,20);cx.fillRect(-10,-2,20,4);cx.beginPath();cx.ellipse(-4,-12,4,2.5,-.5,0,Math.PI*2);cx.ellipse(4,-12,4,2.5,.5,0,Math.PI*2);cx.fill()}
+  else if(h.kind==='cane'){cx.rotate(Math.atan2(h.vy,h.vx)+Math.PI/2);cx.lineCap='round';cx.lineWidth=4;cx.strokeStyle='#ffffff';cx.beginPath();cx.moveTo(0,8);cx.lineTo(0,-4);cx.arc(3,-4,3,Math.PI,0);cx.stroke();cx.strokeStyle='#e23b3b';cx.lineWidth=4;cx.setLineDash([2.5,2.5]);cx.beginPath();cx.moveTo(0,8);cx.lineTo(0,-4);cx.stroke();cx.setLineDash([]);cx.lineCap='butt'}
+  else if(h.kind==='snowball'){cx.fillStyle='#ffffff';cx.beginPath();cx.arc(0,0,7,0,Math.PI*2);cx.fill();cx.fillStyle='#cfe3f5';cx.beginPath();cx.arc(2,2,3.5,0,Math.PI*2);cx.fill()}
+  else if(h.kind==='icicle'){cx.fillStyle='#bfe9ff';cx.beginPath();cx.moveTo(-6,-16);cx.lineTo(6,-16);cx.lineTo(0,12);cx.closePath();cx.fill();cx.fillStyle='rgba(255,255,255,.7)';cx.fillRect(-2,-14,2,14)}
+  else if(h.kind==='deer'){cx.restore();drawReindeer(h.x,h.y,h.dir,h.leg*1.5,false,null);return}
+  cx.restore();
+}
+function drawXmasFx(b){
+  if(b.warn>0){const on=Math.floor(b.warn*8)%2===0;cx.fillStyle=on?'rgba(226,59,59,.32)':'rgba(226,59,59,.15)';cx.fillRect(0,b.lane-26,W,52);
+    if(on){cx.fillStyle='#ffffff';cx.font='700 17px "Chakra Petch",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(b.dir>0?'REINDEER STAMPEDE  >>>':'<<<  REINDEER STAMPEDE',W/2,b.lane);cx.textAlign='start'}}
+  if(b.icw)for(const c of b.icw)if(c.t>0){cx.fillStyle=`rgba(191,233,255,${Math.floor(c.t*10)%2?.28:.12})`;cx.fillRect(c.x-16,0,32,H);cx.fillStyle='#bfe9ff';cx.font='700 13px "Chakra Petch",sans-serif';cx.textAlign='center';cx.fillText('ICICLES',c.x,70);cx.textAlign='start'}
+}
+
 /* ---------- boss 4: Luca the auditor (shoots audit questions, then shuts the dream down) ---------- */
 const AUDIT_Q=['RECEIPT?','SOURCE?','WHY?','SIGNED?','PROOF?','INVOICE?','APPROVED?','Q3 NUMBERS?','WHO OKAYED THIS?','ANY EVIDENCE?','IS THIS BOOKED?','VAT?'];
 function auditQ(x,y,a,sp){haz.push({kind:'audit',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:11,a:0,q:AUDIT_Q[Math.floor(Math.random()*AUDIT_Q.length)]})}
@@ -914,8 +1228,8 @@ function updLuca(b,dt){
   if(b.ph==='fight'){
     b.x=W/2+Math.sin(b.pt*.6)*85;b.y=b.ty+Math.sin(b.pt*1.1)*10;
     const rage=bossHpLeft()<bossHpMax()*.5?.75:1;
-    b.qT-=dt;if(b.qT<=0){b.qT=1.5*rage;const ox=b.x+44,oy=b.y+80;auditQ(ox,oy,Math.atan2(ship.y-oy,ship.x-ox),205)}
-    b.fanT-=dt;if(b.fanT<=0){b.fanT=5*rage;for(let i=0;i<5;i++)auditQ(b.x,b.y+60,Math.PI*(.3+.4*i/4),165);toast('"I have a few questions..."','#e8c46a')}
+    b.qT-=dt;if(b.qT<=0){b.qT=1.5*rage/HARD;const ox=b.x+44,oy=b.y+80;auditQ(ox,oy,Math.atan2(ship.y-oy,ship.x-ox),205)}
+    b.fanT-=dt;if(b.fanT<=0){b.fanT=5*rage/HARD;for(let i=0;i<5;i++)auditQ(b.x,b.y+60,Math.PI*(.3+.4*i/4),165);toast('"I have a few questions..."','#e8c46a')}
     if(Math.hypot(ship.x-b.x,ship.y-b.y)<62+ship.r*.5)shipHit('luca',null);
   }else if(b.ph==='dying'){
     if(Math.random()<.5)burst(b.x+rnd(-60,60),b.y+rnd(-60,90),Math.random()<.5?'#e8c46a':'#ffffff',8,160);shake=.15;
@@ -1049,7 +1363,7 @@ function drawHole(b){
     cx.strokeStyle='#fff3c4';cx.lineWidth=2;cx.beginPath();cx.arc(p.x,p.y,18,-Math.PI/2,-Math.PI/2+Math.PI*2*w.hp/w.max);cx.stroke();
   }
 }
-function drawBossBody(){if(!boss)return;if(boss.kind==='peach')drawPeach(boss);else if(boss.kind==='stef')drawStef(boss);else if(boss.kind==='luca')drawLuca(boss);else drawHole(boss)}
+function drawBossBody(){if(!boss)return;if(boss.kind==='peach')drawPeach(boss);else if(boss.kind==='stef')drawStef(boss);else if(boss.kind==='luca')drawLuca(boss);else if(boss.kind==='xmas')drawXmas(boss);else drawHole(boss)}
 function bigBanner(lines,col,alpha){
   if(alpha<=0)return;
   cx.save();cx.globalAlpha=Math.min(1,alpha);
@@ -1072,6 +1386,7 @@ function drawBossFx(){
   cx.font='700 18px "Chakra Petch",sans-serif';cx.textAlign='center';cx.textBaseline='middle';
   for(const p of pops){cx.globalAlpha=Math.min(1,p.life*2);cx.fillStyle='#ff2a3a';cx.fillText(p.txt||'',p.x,p.y)}
   cx.globalAlpha=1;cx.textAlign='start';
+  if(b.kind==='xmas')drawXmasFx(b);
   if(b.kind==='stef'&&b.warn>0){
     const on=Math.floor(b.warn*8)%2===0;
     cx.fillStyle=on?'rgba(255,42,58,.32)':'rgba(255,42,58,.15)';cx.fillRect(0,b.lane-28,W,56);
@@ -1085,7 +1400,7 @@ function drawBossFx(){
   if(b.ph==='intro'){const gi=b.lines.length>1&&b.pt>b.intro/2?1:0,seg=b.lines.length>1?b.intro/2:b.intro,lt=b.pt-gi*seg;bigBanner(b.lines[gi],b.col,Math.min(lt*3,(seg-lt)*2.5))}
   if(b.ph==='exit'){
     const k=b.kind==='stef'?Math.max(0,Math.min(1,(b.rx-W*.6)/(W*.6))):Math.min(1,b.pt/1.8);
-    cx.fillStyle=b.kind==='peach'?`rgba(255,140,190,${k})`:b.kind==='luca'?`rgba(255,255,255,${k})`:b.kind==='hole'?`rgba(0,0,0,${k})`:`rgba(10,14,30,${k})`;cx.fillRect(0,0,W,H);
+    cx.fillStyle=b.kind==='peach'?`rgba(255,140,190,${k})`:b.kind==='luca'||b.kind==='xmas'?`rgba(255,255,255,${k})`:b.kind==='hole'?`rgba(0,0,0,${k})`:`rgba(10,14,30,${k})`;cx.fillRect(0,0,W,H);
   }
 }
 const dk=document.createElement('canvas');dk.width=W;dk.height=H;const dkx=dk.getContext('2d');
@@ -1234,14 +1549,26 @@ $('soundBtn').onclick=()=>{Music.toggle();syncSoundBtn()};
 syncSoundBtn();
 
 /* ---------- flow ---------- */
-function show(id){['ovReady','ovPause','ovOver','ovPerk'].forEach(o=>$(o).hidden=o!==id);$('pauseBtn').hidden=id!==null}
-function start(){reset();state='play';show(null);last=performance.now();Music.setZone(1);Music.setDark(false);Music.start()}
-$('menuBtn').onclick=()=>{state='ready';reset();show('ovReady');$('pauseBtn').hidden=true};
+function show(id){['ovReady','ovPause','ovOver','ovPerk','ovMis','ovShop','ovBoss'].forEach(o=>$(o).hidden=o!==id);$('pauseBtn').hidden=id!==null}
+function start0(){reset();state='play';show(null);last=performance.now();Music.setZone(1);Music.setDark(false);Music.start()}
+function start(){
+  if(hubOpen())return;
+  if(chRetry){startChallenge(chRetry);return}
+  start0();
+  // shop boosts are used up automatically when they apply
+  const used=[];
+  if((meta.boosts.shield||0)>0&&!MD().oneLife){meta.boosts.shield--;ship.shield=1;used.push('shield')}
+  if((meta.boosts.life||0)>0&&!MD().oneLife&&MD().perks){meta.boosts.life--;lives++;used.push('spare life')}
+  if((meta.boosts.perk||0)>0&&MD().perks){meta.boosts.perk--;perkT=PERK_EVERY-.6;used.push('quick perk')}
+  if(used.length){saveMeta();toast('Boost used: '+used.join(', '),'#ffd35a')}
+}
+$('menuBtn').onclick=()=>{leaveChallenge();state='ready';reset();show('ovReady');$('pauseBtn').hidden=true;renderModes();setBoardMode(MODE);renderHub()};
 function pause(){state='paused';show('ovPause');$('pauseBtn').hidden=true;Music.stop()}
 function resume(){state='play';show(null);last=performance.now();Music.start()}
 $('startBtn').onclick=start;$('againBtn').onclick=start;$('resumeBtn').onclick=resume;$('pauseBtn').onclick=pause;
 
 function gameOver(){
+  if(CH){challengeOver(false);return}
   if(state==='over')return;
   state='over';
   Music.stop();Music.sting();
@@ -1252,6 +1579,8 @@ function gameOver(){
   $('overNote').textContent=score>prevBest?'New personal best!':score>prevDay?'Best run today!':'Your best: '+prevBest.toLocaleString();
   show('ovOver');$('pauseBtn').hidden=true;
   recordRun(score);
+  const earned=Math.floor(score/150)+crystals*2;meta.coins+=earned;meta.runs++;mDoneRun=[];checkMissions(true);
+  $('overNote').textContent+=' · +'+earned+' coins'+(mDoneRun.length?' · Missions done: '+mDoneRun.join(', '):'');
 }
 
 /* ---------- update ---------- */
@@ -1282,7 +1611,7 @@ function update(dt){
   if(ship.inv>0)ship.inv-=dt;
   if(freezeT>0){freezeT-=dt;return}
   // engine trail
-  if(Math.random()<.9)parts.push({x:ship.x+rnd(-3,3),y:ship.y+16,vx:rnd(-20,20),vy:rnd(140,220),life:.28,max:.28,col:Math.random()<.5?'#ff5a36':'#ffd35a'});
+  if(Math.random()<.9)parts.push({x:ship.x+rnd(-3,3),y:ship.y+16,vx:rnd(-20,20),vy:rnd(140,220),life:.28,max:.28,col:trailCol()});
 
   updatePerks(dt);if(state!=='play')return;
   if(boss){updateBoss(dt);if(state!=='play')return}
@@ -1315,6 +1644,7 @@ function update(dt){
     if(h.kind==='bert'){updateBert(h,dt);continue}
     if(h.kind==='mom'){updateMom(h,dt);continue}
     if(h.kind==='f16'){updateF16(h,dt);continue}
+    if(updXmasHaz(h,dt))continue;
     if(h.kind==='rocket'){h.sp=Math.min(430,h.sp+260*dt);h.x+=Math.cos(h.ang)*h.sp*dt;h.y+=Math.sin(h.ang)*h.sp*dt;if(Math.random()<.9)parts.push({x:h.x-Math.cos(h.ang)*10,y:h.y-Math.sin(h.ang)*10,vx:rnd(-25,25),vy:rnd(-25,25),life:.45,max:.45,col:Math.random()<.5?'#c9ced9':'#ffb347'});continue}
     if(h.kind==='worker'){updateWorker(h,dt);continue}
     if(h.kind==='truck'){h.x+=h.dir*520*dt;if(h.dir>0?h.x>W+120:h.x<-120)h.gone=1;continue}
@@ -1330,7 +1660,7 @@ function update(dt){
   }
   for(const h of haz)if(h.kind==='plane'&&h.in&&h.loops>0&&(h.x<-30||h.x>W+30||h.y<-30||h.y>H+30)){h.loops--;h.in=0;h.lp=1;h.lt=0;const tx=rnd(W*.2,W*.8),ty=rnd(H*.2,H*.8),d=Math.hypot(tx-h.x,ty-h.y),sp=Math.hypot(h.vx,h.vy)*1.1;h.vx=(tx-h.x)/d*sp;h.vy=(ty-h.y)/d*sp}
   for(const h of haz)if(h.x>0&&h.x<W&&h.y>0&&h.y<H)h.in=1;
-  haz=haz.filter(h=>!h.dead&&(h.kind==='bert'||h.kind==='mom'||h.kind==='worker'||h.kind==='truck'||h.kind==='f16'?!h.gone:h.kind==='moto'?!(h.phase==='exit'&&h.y<-140):h.kind==='plane'?(!h.in||h.x>-60&&h.x<W+60&&h.y>-60&&h.y<H+60):(h.y<H+40&&h.y>-90&&h.x>-40&&h.x<W+40)));
+  haz=haz.filter(h=>!h.dead&&(h.kind==='bert'||h.kind==='mom'||h.kind==='worker'||h.kind==='truck'||h.kind==='f16'||h.kind==='deer'?!h.gone:h.kind==='moto'?!(h.phase==='exit'&&h.y<-140):h.kind==='plane'?(!h.in||h.x>-60&&h.x<W+60&&h.y>-60&&h.y<H+60):(h.y<H+40&&h.y>-90&&h.x>-40&&h.x<W+40)));
 
   // spawning (fewer rocks while a storm is on, so it stays survivable)
   if(!boss){
@@ -1352,13 +1682,13 @@ function update(dt){
   gems=gems.filter(g=>!g.hit&&g.y<H+20);
   for(const s of shields){if(Math.hypot(s.x-ship.x,s.y-ship.y)<ship.r+14){s.hit=1;ship.shield=1;burst(s.x,s.y,'#8fe6ff',16,160)}}
   shields=shields.filter(s=>!s.hit&&s.y<H+20);
-  const hitCol={mine:'#ff2a3a',comet:'#9fe8ff',pit:'#8a4b2a',juice:'#ffaa78',shard:'#ffd35a',worker:'#ff7a1a',wrench:'#c7ccd8',truck:'#ff2a3a',mom:'#c2456b',code:'#39ff6a',bert:'#3ddc84',rock:'#9b8b7d',nado:'#8a5a2b',plane:'#4f8dff',moto:'#ff8a1f',booger:'#7bd35a',disco:'#d9e1ff',audit:'#e8c46a',f16:'#9fb3c8',jetbullet:'#ffd35a',rocket:'#ff7a1a',grenade:'#ff7a1a',sheep:'#ffffff',clock:'#e74c3c'};
+  const hitCol={mine:'#ff2a3a',comet:'#9fe8ff',pit:'#8a4b2a',juice:'#ffaa78',shard:'#ffd35a',worker:'#ff7a1a',wrench:'#c7ccd8',truck:'#ff2a3a',mom:'#c2456b',code:'#39ff6a',bert:'#3ddc84',rock:'#9b8b7d',nado:'#8a5a2b',plane:'#4f8dff',moto:'#ff8a1f',booger:'#7bd35a',disco:'#d9e1ff',audit:'#e8c46a',f16:'#9fb3c8',jetbullet:'#ffd35a',rocket:'#ff7a1a',grenade:'#ff7a1a',sheep:'#ffffff',clock:'#e74c3c',gift:'#e23b3b',cane:'#ffffff',snowball:'#ffffff',deer:'#8a5a2b',icicle:'#bfe9ff',xmas:'#e23b3b'};
   for(const r of rocks.concat(haz,mines,comets)){
     const kind=r.kind||'rock',cy=kind==='nado'?r.y-4:r.y;
     const hit=kind==='moto'?motoHit(r):kind==='bert'?(r.phase!=='appear'&&Math.hypot(r.x-ship.x,r.y-ship.y)<r.r+ship.r*.8):kind==='worker'?(r.hp>0&&r.phase!=='flee'&&Math.hypot(r.x-ship.x,r.y-ship.y)<r.r+ship.r*.8):kind==='truck'?(Math.abs(ship.x-r.x)<58+ship.r*.6&&Math.abs(ship.y-r.y)<20+ship.r*.6):kind==='mom'?(r.phase!=='leave'&&Math.hypot(r.x-ship.x,r.y-4-ship.y)<r.r+ship.r*.8):Math.hypot(r.x-ship.x,cy-ship.y)<r.r*.82+ship.r*.8;
     if(hit&&ship.inv<=0&&!phaseOn()){
-      if(ship.shield){if(goldEv)goldEv.hit=1;ship.shield=0;ship.inv=1.2;if(!['moto','bert','mom','worker','truck','f16'].includes(kind))r.dead=1;burst(r.x,cy,'#8fe6ff',22,220);burst(r.x,cy,hitCol[kind],14,160);shake=.25}
-      else if(lives>0){if(goldEv)goldEv.hit=1;lives--;ship.inv=2;if(!['moto','bert','mom','worker','truck','f16'].includes(kind))r.dead=1;for(const o of rocks)if(Math.hypot(o.x-ship.x,o.y-ship.y)<110)o.dead=1;burst(ship.x,ship.y,'#ff5a7a',30,240);burst(ship.x,ship.y,'#ffffff',14,160);shake=.4;flash=.2}
+      if(ship.shield){if(goldEv)goldEv.hit=1;ship.shield=0;ship.inv=1.2;if(!['moto','bert','mom','worker','truck','f16','deer'].includes(kind))r.dead=1;burst(r.x,cy,'#8fe6ff',22,220);burst(r.x,cy,hitCol[kind],14,160);shake=.25}
+      else if(lives>0){if(goldEv)goldEv.hit=1;lives--;ship.inv=2;if(!['moto','bert','mom','worker','truck','f16','deer'].includes(kind))r.dead=1;for(const o of rocks)if(Math.hypot(o.x-ship.x,o.y-ship.y)<110)o.dead=1;burst(ship.x,ship.y,'#ff5a7a',30,240);burst(ship.x,ship.y,'#ffffff',14,160);shake=.4;flash=.2}
       else{killer=r.dad?'dad':r.jus?'justine':kind;burst(ship.x,ship.y,'#ff5a36',40,300);burst(ship.x,ship.y,kind==='rock'?'#ffd35a':hitCol[kind],30,220);burst(ship.x,ship.y,'#ffffff',12,140);shake=.5;flash=.25;if(!boss)score=Math.floor(st*10)+bonus;gameOver();return}
     }
   }
@@ -1399,8 +1729,21 @@ function drawShip(x,y){
   if(phaseOn()){cx.strokeStyle='rgba(90,209,196,.9)';cx.lineWidth=3;cx.setLineDash([4,4]);cx.beginPath();cx.arc(x,y,28,0,Math.PI*2);cx.stroke();cx.setLineDash([]);cx.fillStyle='rgba(90,209,196,.15)';cx.fill()}
   if(ship.shield){cx.strokeStyle='rgba(143,230,255,.85)';cx.lineWidth=2.5;cx.beginPath();cx.arc(x,y,24+Math.sin(performance.now()/150)*1.5,0,Math.PI*2);cx.stroke();cx.fillStyle='rgba(143,230,255,.1)';cx.fill()}
 }
+function drawRockPlane(r){ // Victor's lucid dreams: the asteroids are little ASL planes diving at you
+  const k=r.r/14;cx.save();cx.translate(r.x,r.y);cx.rotate(Math.atan2(r.vy,r.vx||0.001));cx.scale(k*1.15,k*1.15);
+  cx.fillStyle='#d6dcea';
+  cx.beginPath();cx.moveTo(2,-2);cx.lineTo(-8,-17);cx.lineTo(-13,-17);cx.lineTo(-6,-2);cx.closePath();cx.fill();
+  cx.beginPath();cx.moveTo(2,2);cx.lineTo(-8,17);cx.lineTo(-13,17);cx.lineTo(-6,2);cx.closePath();cx.fill();
+  cx.fillStyle='#1f5fd6';cx.beginPath();cx.moveTo(-14,-1);cx.lineTo(-21,-10);cx.lineTo(-24,-10);cx.lineTo(-20,-1);cx.closePath();cx.fill();
+  cx.beginPath();cx.moveTo(-14,1);cx.lineTo(-21,10);cx.lineTo(-24,10);cx.lineTo(-20,1);cx.closePath();cx.fill();
+  cx.fillStyle='#ffffff';cx.beginPath();cx.ellipse(0,0,21,5.5,0,0,Math.PI*2);cx.fill();
+  cx.fillStyle='#1f5fd6';cx.fillRect(-12,-1,18,2);
+  cx.fillStyle='#8fe6ff';cx.beginPath();cx.ellipse(15,0,3.4,2,0,0,Math.PI*2);cx.fill();
+  cx.restore();
+}
 function drawRock(r){
   if(zone===2){drawTadpole(r);return}
+  if(zone===4){drawRockPlane(r);return}
   const [c1,c2]=rockTones[r.tone];
   cx.save();cx.translate(r.x,r.y);cx.rotate(r.rot);
   cx.fillStyle=c1;cx.strokeStyle=c2;cx.lineWidth=2;
@@ -1436,7 +1779,8 @@ function drawHaz(h){
   if(h.kind==='mom'){
     cx.restore();drawMom(h);return;
   }
-  if(h.kind==='f16'||h.kind==='jetbullet'||h.kind==='rocket'){cx.restore();return} // drawn above the dream darkness
+  if(h.kind==='f16'||h.kind==='jetbullet'||h.kind==='rocket'){cx.restore();return}
+  if(['gift','cane','snowball','icicle','deer'].includes(h.kind)){cx.restore();drawXmasHaz(h);return} // drawn above the dream darkness
   if(h.kind==='worker'){cx.restore();drawWorker(h);return}
   if(h.kind==='truck'){cx.restore();drawTruck(h);return}
   if(h.kind==='wrench'){
@@ -1818,7 +2162,7 @@ requestAnimationFrame(loop);
 /* ---------- pilot + leaderboards (Firebase): one board per mode ---------- */
 const lsk=(m,k)=>'sd_s2_'+m+'_'+k;   // season 2: every board and local best starts from zero (callsign, badges and skins are kept)
 function loadMe(m){return{best:+ls.get(lsk(m,'best'))||0,runs:+ls.get(lsk(m,'runs'))||0,day:ls.get(lsk(m,'day'))||'',dayBest:+ls.get(lsk(m,'dayBest'))||0}}
-const meBy={};MODE_IDS.forEach(m=>meBy[m]=loadMe(m));
+const meBy={};MODE_IDS.forEach(m=>meBy[m]=loadMe(m));meBy.boss={best:0,runs:0,day:'',dayBest:0}; // boss challenges have no leaderboard
 let callsign=ls.get('sd_name')||'';
 let db=null,myId=null,myLoaded=false,rowsBy={story:[],classic:[],hardcore:[],rush:[]},board='all',boardMode=MODE,writing=Promise.resolve();
 const dayBestOf=m=>meBy[m].day===today()?meBy[m].dayBest:0;
@@ -1841,7 +2185,7 @@ $('tabAll').onclick=()=>setTab('all');$('tabDay').onclick=()=>setTab('day');
 function renderModeTabs(){$('modeTabs').innerHTML=MODE_IDS.map(m=>`<button role="tab" data-m="${m}" aria-selected="${m===boardMode}">${MODES[m].name}</button>`).join('')}
 function setBoardMode(m){boardMode=m;renderModeTabs();renderBoard();renderStats()}
 $('modeTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setBoardMode(b.dataset.m)});
-renderModes();renderModeTabs();renderStats();renderBoard();renderPilotExtras();
+renderModes();renderModeTabs();renderStats();renderBoard();renderPilotExtras();renderHub();
 
 function saveLocal(m){const x=meBy[m];ls.set(lsk(m,'best'),x.best);ls.set(lsk(m,'runs'),x.runs);ls.set(lsk(m,'day'),x.day);ls.set(lsk(m,'dayBest'),x.dayBest);ls.set('sd_name',callsign)}
 function pushMe(m){
