@@ -1701,10 +1701,25 @@ const Music=(()=>{
   const DARK_LEAD=[57,_,_,_,_,_,60,_,_,_,59,_,_,_,_,_, 58,_,_,_,_,_,62,_,_,_,61,_,_,_,_,_, 57,_,_,_,_,_,60,_,_,_,64,_,_,_,63,_, 64,_,_,_,_,_,_,_,62,_,_,_,59,_,_,_];
   const DARK_ROOT=[33,34,33,28];             // Am  Bb  Am  E
   const hz=m=>440*Math.pow(2,(m-69)/12);
+  // phones: play through the silent switch (iPhone) and wake the audio up on every tap
+  const touchDev=matchMedia('(pointer: coarse)').matches,iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let silentEl=null;
+  function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+    return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+  function unlock(){
+    try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+    if(iOS&&!navigator.audioSession){try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','')}if(on&&silentEl.paused)silentEl.play().catch(()=>{})}catch(e){}}
+    if(ac&&ac.state!=='running'&&on)try{ac.resume()}catch(e){}
+  }
+  ['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,unlock,{passive:true}));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&timer)unlock()});
   function init(){
     if(ac)return true;
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+    unlock();
     try{ac=new AC()}catch(e){return false}
+    if(ac.onstatechange!==undefined)ac.onstatechange=()=>{if(timer&&on&&ac.state!=='running'&&!document.hidden)try{ac.resume()}catch(e){}};
     master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
     calm=ac.createGain();dark=ac.createGain();calm.gain.value=1;dark.gain.value=0;calm.connect(master);dark.connect(master);
     const len=ac.sampleRate*.5|0;noise=ac.createBuffer(1,len,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
@@ -1739,11 +1754,12 @@ const Music=(()=>{
   function tick(){if(!ac)return;while(nextT<ac.currentTime+.12){play(step,nextT);nextT+=SPB;step++}}
   function start(){
     if(!on||!init())return;
-    try{ac.resume()}catch(e){}
+    unlock();try{ac.resume()}catch(e){}
     if(!timer){step=0;nextT=ac.currentTime+.06;timer=setInterval(tick,25)}
-    master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(.17,ac.currentTime,.1);
+    if(nextT<ac.currentTime)nextT=ac.currentTime+.06; // after the phone slept, carry on instead of rushing through missed notes
+    master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(touchDev?.28:.17,ac.currentTime,.1);
   }
-  function stop(){if(!ac)return;master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(0,ac.currentTime,.12);clearInterval(timer);timer=null}
+  function stop(){if(!ac)return;master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(0,ac.currentTime,.12);clearInterval(timer);timer=null;if(silentEl&&!on)try{silentEl.pause()}catch(e){}}
   function setDark(v){
     if(!ac||v===isDark)return;isDark=v;const n=ac.currentTime;
     calm.gain.setTargetAtTime(v?0:1,n,.3);dark.gain.setTargetAtTime(v?1:0,n,.3);
