@@ -486,7 +486,7 @@ function spawnHaz(kind,lvl){
     const side=Math.floor(Math.random()*4),m=40;
     const [x,y]=side===0?[rnd(0,W),-m]:side===1?[W+m,rnd(0,H)]:side===2?[rnd(0,W),H+m]:[-m,rnd(0,H)];
     const tx=rnd(W*.2,W*.8),ty=rnd(H*.2,H*.8),d=Math.hypot(tx-x,ty-y),sp=rnd(170,230);
-    haz.push({kind,x,y,vx:(tx-x)/d*sp,vy:(ty-y)/d*sp,r:14,a:0,in:0,loops:lvl===2?1:0});
+    haz.push({kind,x,y,vx:(tx-x)/d*sp,vy:(ty-y)/d*sp,r:14,a:0,in:0,loops:lvl===2?1:0,lp:lvl===2?1:0,lt:0});
   }
   else if(kind==='booger'){const left=Math.random()<.5;haz.push({kind,x:left?-12:W+12,y:rnd(-20,H*.35),vx:(left?1:-1)*rnd(170,260),vy:rnd(200,280),r:10,a:0})}
   else haz.push({kind,x:rnd(30,W-30),y:-20,vx:rnd(-170,170),vy:rnd(130,190),r:14,a:rnd(0,6)});
@@ -1137,12 +1137,16 @@ function update(dt){
     if(h.kind==='worker'){updateWorker(h,dt);continue}
     if(h.kind==='truck'){h.x+=h.dir*520*dt;if(h.dir>0?h.x>W+120:h.x<-120)h.gone=1;continue}
     if(h.kind==='wrench'){h.x+=h.vx*dt;h.y+=h.vy*dt;h.a+=dt;continue}
+    if(h.kind==='plane'&&h.lp>0){ // level 2: a real loop-the-loop on screen
+      if(h.lt<=0&&h.x>W*.22&&h.x<W*.78&&h.y>H*.2&&h.y<H*.72){h.lt=Math.PI*2;h.fl=h.vx<0;h.ld=h.fl?1:-1;h.lr=rnd(50,65)}
+      if(h.lt>0){const sp=Math.hypot(h.vx,h.vy),da=Math.min(h.lt,sp/h.lr*dt),c=Math.cos(da*h.ld),sn=Math.sin(da*h.ld),vx=h.vx*c-h.vy*sn;h.vy=h.vx*sn+h.vy*c;h.vx=vx;h.lt-=da;if(h.lt<=0){h.lt=0;h.lp--}}
+    }
     if(h.kind==='nado'&&h.split&&h.y>H*.36){h.dead=1;burst(h.x,h.y,'#8a5a2b',16,160);for(const sd of [-1,1])haz.push({kind:'nado',x0:h.x,y:h.y,vy:h.vy*1.05,amp:rnd(15,35),fq:rnd(2,3),ph:rnd(0,6),r:15,sc:1,split:0,a:0,dx:sd*95});continue}
     if(h.kind==='nado'){if(h.dx)h.x0+=h.dx*dt;h.y+=h.vy*dt;h.x=h.x0+Math.sin(h.a*h.fq+h.ph)*h.amp;if(Math.random()<.25)parts.push({x:h.x+rnd(-14,14),y:h.y-14,vx:rnd(-60,60),vy:rnd(-30,30),life:.4,max:.4,col:'#6b3f1d'})}
     else{h.x+=h.vx*dt;h.y+=h.vy*dt;if(h.kind==='disco'&&(h.x<h.r&&h.vx<0||h.x>W-h.r&&h.vx>0))h.vx*=-1}
     if(h.kind==='booger'&&Math.random()<.5)parts.push({x:h.x,y:h.y,vx:-h.vx*.1,vy:-h.vy*.1,life:.35,max:.35,col:'#9be37a'});
   }
-  for(const h of haz)if(h.kind==='plane'&&h.in&&h.loops>0&&(h.x<-30||h.x>W+30||h.y<-30||h.y>H+30)){h.loops--;h.in=0;const tx=rnd(W*.2,W*.8),ty=rnd(H*.2,H*.8),d=Math.hypot(tx-h.x,ty-h.y),sp=Math.hypot(h.vx,h.vy)*1.1;h.vx=(tx-h.x)/d*sp;h.vy=(ty-h.y)/d*sp}
+  for(const h of haz)if(h.kind==='plane'&&h.in&&h.loops>0&&(h.x<-30||h.x>W+30||h.y<-30||h.y>H+30)){h.loops--;h.in=0;h.lp=1;h.lt=0;const tx=rnd(W*.2,W*.8),ty=rnd(H*.2,H*.8),d=Math.hypot(tx-h.x,ty-h.y),sp=Math.hypot(h.vx,h.vy)*1.1;h.vx=(tx-h.x)/d*sp;h.vy=(ty-h.y)/d*sp}
   for(const h of haz)if(h.x>0&&h.x<W&&h.y>0&&h.y<H)h.in=1;
   haz=haz.filter(h=>!h.dead&&(h.kind==='bert'||h.kind==='mom'||h.kind==='worker'||h.kind==='truck'?!h.gone:h.kind==='moto'?!(h.phase==='exit'&&h.y<-140):h.kind==='plane'?(!h.in||h.x>-60&&h.x<W+60&&h.y>-60&&h.y<H+60):(h.y<H+40&&h.y>-90&&h.x>-40&&h.x<W+40)));
 
@@ -1299,7 +1303,7 @@ function drawHaz(h){
       cx.fillStyle='#1b2a44';cx.beginPath();cx.arc(2,-26,7,-.6,.8);cx.lineTo(2,-26);cx.fill();
     }
   }else if(h.kind==='plane'){
-    const ang=Math.atan2(h.vy,h.vx),left=h.vx<0;
+    const ang=Math.atan2(h.vy,h.vx),left=h.lt>0?h.fl:h.vx<0;
     if(left){cx.rotate(ang-Math.PI);cx.scale(-1,1)}else cx.rotate(ang);
     cx.scale(1.3,1.3);
     // now the nose points along +x and the roof is up
