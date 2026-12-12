@@ -464,10 +464,12 @@ const PERKS=[
   // legendary perks: rare
   {id:'freeze',name:'Time Freeze',     max:1,col:'#ffd35a',legendary:1,desc:()=>'Press Space or tap Freeze to stop everything for 3 s. Once per run.'},
   {id:'slip',  name:"Rossi's Pink Slip Cannon",max:1,col:'#ff9ec4',legendary:1,desc:()=>'Fires pink slips that also break event hazards and hurt bosses.'},
+  {id:'stack', name:'Double Shield',   max:1,col:'#8fe6ff',legendary:1,desc:()=>'You can carry 2 shields at once. You get one right away.'},
 ];
 const PERK_BY={};PERKS.forEach(p=>PERK_BY[p.id]=p);
 let perks={},lives=0,perkT=0,perkOffer=[],pshots=[],frontT=0,sideT=0,shgenT=0,crystals=0,triT=0,slipT=0;
 const pl=id=>perks[id]||0;
+const maxSh=()=>pl('stack')?2:1;
 const phaseOn=()=>{const l=pl('phase');if(!l)return false;const per=l===1?2:1.4;return (t%per)>per-.5};
 const shipScale=()=>[1,.8,.65][pl('mini')]*(pl('tri')?1.3:1);
 function offerPerks(){
@@ -475,7 +477,7 @@ function offerPerks(){
   if(!pool.length)return false;
   perkOffer=[];const bag=pool.slice();
   while(perkOffer.length<3&&bag.length)perkOffer.push(bag.splice(Math.floor(Math.random()*bag.length),1)[0]);
-  const leg=PERKS.filter(p=>p.legendary&&!pl(p.id)&&!(p.id==='freeze'&&freezeUsed));
+  const leg=PERKS.filter(p=>p.legendary&&!pl(p.id)&&!(p.id==='freeze'&&freezeUsed)&&!(p.id==='stack'&&(MD().oneLife||pl('dbl'))));
   if(leg.length&&Math.random()<.12)perkOffer[Math.floor(Math.random()*perkOffer.length)]=leg[Math.floor(Math.random()*leg.length)];
   const esc2=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   document.getElementById('perkCards').innerHTML=perkOffer.map((p,i)=>{const nl=pl(p.id)+1;const lvl=p.legendary?'legendary':p.cursed?'cursed':p.id==='life'?'':(nl===1?'new':'level '+nl);return `<button class="perk${p.legendary?' leg':p.cursed?' cur':''}" style="--c:${p.col}" data-i="${i}"><span class="key">${i+1}</span><span class="nm">${esc2(p.name)}${lvl?`<small>${lvl}</small>`:''}</span><span class="ds">${esc2(p.desc(nl))}</span></button>`}).join('');
@@ -487,6 +489,7 @@ function takePerk(i){
   if(p.id==='life')lives++;
   if(p.id==='mini'||p.id==='tri')ship.r=13*shipScale();
   if(p.id==='dbl')ship.shield=0;
+  if(p.id==='stack')ship.shield=Math.min(2,ship.shield+1);
   if(p.id==='freeze')$('freezeBtn').hidden=false;
   runPerks++;
   if(p.id==='shgen')shgenT=0;
@@ -525,7 +528,7 @@ function updatePerks(dt){
   rocks=rocks.filter(r=>!r.dead);
   // shield generator
   const gl=pl('shgen');
-  if(gl&&!ship.shield&&!pl('dbl')){shgenT+=dt;if(shgenT>=(gl===1?25:15)){shgenT=0;ship.shield=1;burst(ship.x,ship.y,'#4f8dff',18,160)}}
+  if(gl&&ship.shield<maxSh()&&!pl('dbl')){shgenT+=dt;if(shgenT>=(gl===1?25:15)){shgenT=0;ship.shield++;burst(ship.x,ship.y,'#4f8dff',18,160)}}
   // magnet
   const ml=pl('magnet');
   if(ml){const R=ml===1?140:240;for(const g of gems){const dx=ship.x-g.x,dy=ship.y-g.y,d=Math.hypot(dx,dy);if(d<R&&d>1){g.x+=dx/d*420*dt;g.y+=dy/d*420*dt}}}
@@ -908,7 +911,7 @@ function resolveGold(){
 function shipHit(kind,r){
   if(state!=='play'||ship.inv>0||phaseOn()||freezeT>0)return false;
   if(goldEv)goldEv.hit=1;
-  if(ship.shield){ship.shield=0;ship.inv=1.2;if(r)r.dead=1;burst(ship.x,ship.y,'#8fe6ff',22,220);shake=.25;return false}
+  if(ship.shield){ship.shield--;ship.inv=1.2;if(r)r.dead=1;burst(ship.x,ship.y,'#8fe6ff',22,220);shake=.25;return false}
   if(lives>0){lives--;ship.inv=2;if(r)r.dead=1;for(const o of rocks)if(Math.hypot(o.x-ship.x,o.y-ship.y)<110)o.dead=1;burst(ship.x,ship.y,'#ff5a7a',30,240);burst(ship.x,ship.y,'#ffffff',14,160);shake=.4;flash=.2;return false}
   killer=kind;burst(ship.x,ship.y,'#ff5a36',40,300);burst(ship.x,ship.y,'#ffd35a',30,220);burst(ship.x,ship.y,'#ffffff',12,140);shake=.5;flash=.25;
   if(!boss)score=Math.floor(st*10)+bonus;
@@ -2262,14 +2265,14 @@ function update(dt){
   // collisions
   for(const g of gems){if(Math.hypot(g.x-ship.x,g.y-ship.y)<ship.r+12){g.hit=1;bonus+=pl('greed')?150:[50,75,100][pl('lucky')];crystals++;burst(g.x,g.y,'#ffd35a',14,160)}}
   gems=gems.filter(g=>!g.hit&&g.y<H+20);
-  for(const s of shields){if(Math.hypot(s.x-ship.x,s.y-ship.y)<ship.r+14){s.hit=1;ship.shield=1;burst(s.x,s.y,'#8fe6ff',16,160)}}
+  for(const s of shields){if(Math.hypot(s.x-ship.x,s.y-ship.y)<ship.r+14){s.hit=1;ship.shield=Math.min(maxSh(),ship.shield+1);burst(s.x,s.y,'#8fe6ff',16,160)}}
   shields=shields.filter(s=>!s.hit&&s.y<H+20);
   const hitCol={mine:'#ff2a3a',comet:'#9fe8ff',pit:'#8a4b2a',juice:'#ffaa78',shard:'#ffd35a',worker:'#ff7a1a',wrench:'#c7ccd8',truck:'#ff2a3a',mom:'#c2456b',code:'#39ff6a',bert:'#3ddc84',rock:'#9b8b7d',nado:'#8a5a2b',plane:'#4f8dff',moto:'#ff8a1f',booger:'#7bd35a',disco:'#d9e1ff',audit:'#e8c46a',f16:'#9fb3c8',jetbullet:'#ffd35a',rocket:'#ff7a1a',grenade:'#ff7a1a',sheep:'#ffffff',clock:'#e74c3c',gift:'#e23b3b',cane:'#ffffff',snowball:'#ffffff',deer:'#8a5a2b',icicle:'#bfe9ff',xmas:'#e23b3b',bag:'#d9a21e',liquid:'#8fe6ff',sec:'#4f8dff',lzr:'#39ff6a',seller:'#ff7a1a',laser:'#39ff6a',hubcap:'#c9ced9',oil:'#16161c',cone:'#ff7a1a',drone:'#39ff6a',plasma:'#b6ff3a',ink:'#1a0f24',sucker:'#e7b8ff',boulder:'#8a7464',rockbit:'#8a7464',vbomb:'#ff7a1a',mg:'#ffd35a',cooler:'#ff3d3d'};
   for(const r of rocks.concat(haz,mines,comets)){
     const kind=r.kind||'rock',cy=kind==='nado'?r.y-4:r.y;
     const hit=kind==='moto'?motoHit(r):kind==='bert'?(r.phase!=='appear'&&Math.hypot(r.x-ship.x,r.y-ship.y)<r.r+ship.r*.8):kind==='worker'?(r.hp>0&&r.phase!=='flee'&&Math.hypot(r.x-ship.x,r.y-ship.y)<r.r+ship.r*.8):kind==='truck'?(Math.abs(ship.x-r.x)<58+ship.r*.6&&Math.abs(ship.y-r.y)<20+ship.r*.6):kind==='mom'?(r.phase!=='leave'&&Math.hypot(r.x-ship.x,r.y-4-ship.y)<r.r+ship.r*.8):Math.hypot(r.x-ship.x,cy-ship.y)<r.r*.82+ship.r*.8;
     if(hit&&ship.inv<=0&&!phaseOn()){
-      if(ship.shield){if(goldEv)goldEv.hit=1;ship.shield=0;ship.inv=1.2;if(!['moto','bert','mom','worker','truck','f16','deer','bag','seller'].includes(kind))r.dead=1;burst(r.x,cy,'#8fe6ff',22,220);burst(r.x,cy,hitCol[kind],14,160);shake=.25}
+      if(ship.shield){if(goldEv)goldEv.hit=1;ship.shield--;ship.inv=1.2;if(!['moto','bert','mom','worker','truck','f16','deer','bag','seller'].includes(kind))r.dead=1;burst(r.x,cy,'#8fe6ff',22,220);burst(r.x,cy,hitCol[kind],14,160);shake=.25}
       else if(lives>0){if(goldEv)goldEv.hit=1;lives--;ship.inv=2;if(!['moto','bert','mom','worker','truck','f16','deer','bag','seller'].includes(kind))r.dead=1;for(const o of rocks)if(Math.hypot(o.x-ship.x,o.y-ship.y)<110)o.dead=1;burst(ship.x,ship.y,'#ff5a7a',30,240);burst(ship.x,ship.y,'#ffffff',14,160);shake=.4;flash=.2}
       else{killer=r.dad?'dad':r.jus?'justine':kind;burst(ship.x,ship.y,'#ff5a36',40,300);burst(ship.x,ship.y,kind==='rock'?'#ffd35a':hitCol[kind],30,220);burst(ship.x,ship.y,'#ffffff',12,140);shake=.5;flash=.25;if(!boss)score=Math.floor(st*10)+bonus;gameOver();return}
     }
@@ -2310,6 +2313,7 @@ function drawShip(x,y){
   cx.restore();
   if(phaseOn()){cx.strokeStyle='rgba(90,209,196,.9)';cx.lineWidth=3;cx.setLineDash([4,4]);cx.beginPath();cx.arc(x,y,28,0,Math.PI*2);cx.stroke();cx.setLineDash([]);cx.fillStyle='rgba(90,209,196,.15)';cx.fill()}
   if(ship.shield){cx.strokeStyle='rgba(143,230,255,.85)';cx.lineWidth=2.5;cx.beginPath();cx.arc(x,y,24+Math.sin(performance.now()/150)*1.5,0,Math.PI*2);cx.stroke();cx.fillStyle='rgba(143,230,255,.1)';cx.fill()}
+  if(ship.shield>1){cx.strokeStyle='rgba(255,211,90,.85)';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,30+Math.sin(performance.now()/130)*1.5,0,Math.PI*2);cx.stroke()}
 }
 function drawRockPlane(r){ // Victor's lucid dreams: the asteroids are little ASL planes diving at you
   const k=r.r/14;cx.save();cx.translate(r.x,r.y);cx.rotate(Math.atan2(r.vy,r.vx||0.001));cx.scale(k*1.15,k*1.15);
