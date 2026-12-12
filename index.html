@@ -220,7 +220,7 @@ const EVENTS=[
 ];
 const POOL=EVENTS.filter(e=>e.on);
 const MAX_PLANES=3;
-const KILLER={peach:"Chloe's peach",pit:'a peach pit',juice:'a splash of peach juice',hole:'the black hole',luca:'Luca the auditor',audit:'an audit question',shard:'a star shard',ring:'a gravity wave',mine:'a homing mine',wall:'a laser wall',comet:'a comet',dad:'Dad',worker:"one of Rossi's workers",wrench:'a flying wrench',truck:"Rossi's truck",mom:'Vanessa',code:"a chunk of Cedric's code",rock:'an asteroid',nado:'a shitnado',plane:'an ASL plane',moto:"Matthias' motorbike",bert:'Bert sprinting after a critter',hack:"a chunk of Cedric's code",booger:'a booger comet',disco:'a disco ball'};
+const KILLER={peach:"Chloe's peach",pit:'a peach pit',juice:'a splash of peach juice',hole:'the black hole',luca:'Luca the auditor',grenade:'a dream grenade',sheep:'a counting sheep',clock:'an alarm clock',audit:'an audit question',shard:'a star shard',ring:'a gravity wave',mine:'a homing mine',wall:'a laser wall',comet:'a comet',dad:'Dad',worker:"one of Rossi's workers",wrench:'a flying wrench',truck:"Rossi's truck",mom:'Vanessa',code:"a chunk of Cedric's code",rock:'an asteroid',nado:'a shitnado',plane:'an ASL plane',moto:"Matthias' motorbike",bert:'Bert sprinting after a critter',hack:"a chunk of Cedric's code",booger:'a booger comet',disco:'a disco ball'};
 const EV_GAP_MIN=5,EV_GAP_MAX=10; // quiet break between events, in seconds
 const EV_EVERY=15,EV_HAZ_START=3.2,EV_HAZ_LEN=6.5;
 
@@ -509,11 +509,11 @@ const ZONE={
   4:{name:"Victor's lucid dreams",l2:1,combos:0,extra:0},
   5:{name:'Awake',                l2:1,combos:1,extra:1}
 };
-const ZONE_TXT={2:["INSIDE CHLOE'S PEACH",'Tadpoles everywhere. Events are level 2.'],3:['BACK IN SPACE','Event combos, mines, laser walls, comets.'],4:["VICTOR'S LUCID DREAMS",'Only your headlight shows the way.'],5:['YOU WOKE UP','The map is back to normal.']};
+const ZONE_TXT={2:["INSIDE CHLOE'S PEACH",'Tadpoles everywhere. Events are level 2.'],3:['BACK IN SPACE','Event combos, mines, laser walls, comets.'],4:["VICTOR'S LUCID DREAMS",'Grenades, sheep and alarm clocks.'],5:['YOU WOKE UP','The map is back to normal.']};
 const ZCOL={2:'#ff7aa8',3:'#8fe6ff',4:'#b9a3ff',5:'#5ad1c4'};
 const BOSS_AT={1:{at:3000,kind:'peach'},2:{at:7000,kind:'stef'},3:{at:11000,kind:'hole'},4:{at:17000,kind:'luca'}};
 const WAKE_AT=17000;
-let zone=1,zt=0,st=0,boss=null,mines=[],walls=[],comets=[],cmarks=[],mineT=10,wallT=16,cometT=12,ev2=null,goldEv=null,toasts=[],freezeT=0,freezeUsed=0,runPerks=0,lastScore=0,darkFlash=0,flashT=4,zoneBanner=null;
+let zone=1,zt=0,st=0,boss=null,mines=[],dream=[],grenT=5,sheepT=9,clockT=7,walls=[],comets=[],cmarks=[],mineT=10,wallT=16,cometT=12,ev2=null,goldEv=null,toasts=[],freezeT=0,freezeUsed=0,runPerks=0,lastScore=0,darkFlash=0,flashT=4,zoneBanner=null;
 const Z=()=>ZONE[zone];
 const bgPeach=cx.createLinearGradient(0,0,0,H);bgPeach.addColorStop(0,'#2a0a33');bgPeach.addColorStop(1,'#7a1f5c');
 const bgDream=cx.createLinearGradient(0,0,0,H);bgDream.addColorStop(0,'#04030c');bgDream.addColorStop(1,'#14093a');
@@ -588,7 +588,7 @@ function renderModes(){$('modePick').innerHTML=MODE_IDS.map(id=>`<button class="
 $('modePick').addEventListener('click',e=>{const b=e.target.closest('.mode');if(!b)return;MODE=b.dataset.m;ls.set('sd_mode',MODE);renderModes();setBoardMode(MODE)});
 
 function resetExtra(){
-  zone=1;zt=0;st=0;boss=null;mines=[];walls=[];comets=[];cmarks=[];mineT=rnd(8,12);wallT=rnd(14,18);cometT=rnd(10,14);
+  zone=1;zt=0;st=0;boss=null;mines=[];dream=[];grenT=rnd(4,6);sheepT=rnd(8,11);clockT=rnd(5,8);walls=[];comets=[];cmarks=[];mineT=rnd(8,12);wallT=rnd(14,18);cometT=rnd(10,14);
   ev2=null;goldEv=null;toasts=[];freezeT=0;freezeUsed=0;runPerks=0;lastScore=0;darkFlash=0;flashT=4;zoneBanner=null;
   evT=MD().first;if(MD().oneLife)shieldT=1e9;
   $('freezeBtn').hidden=true;
@@ -631,7 +631,7 @@ function enterZone(z){
   zone=z;zt=0;
   if(z!==5){perks={};lives=0;ship.r=13;$('freezeBtn').hidden=true;toast('New zone: your perks are gone','#8e98bb')}
   ship.x=W/2;ship.y=H-90;ship.vx=ship.vy=0;ship.inv=2;
-  rocks=[];haz=[];mines=[];walls=[];comets=[];cmarks=[];pshots=[];bullets=[];ev=null;ev2=null;rossi=null;goldEv=null;evWasBusy=0;
+  rocks=[];haz=[];mines=[];dream=[];grenT=rnd(4,6);sheepT=rnd(8,11);clockT=rnd(5,8);walls=[];comets=[];cmarks=[];pshots=[];bullets=[];ev=null;ev2=null;rossi=null;goldEv=null;evWasBusy=0;
   evT=Math.min(MD().first,8);spawnT=1;
   zoneBanner={t:0,lines:ZONE_TXT[z]};
   Music.setZone(z);
@@ -682,7 +682,7 @@ function updateZoneHazards(dt){
 /* ---------- bosses: Chloe's peach (1500), Stef HQ (4000), the black hole (6000) ---------- */
 function startBoss(kind){
   for(const r of rocks)burst(r.x,r.y,'#9b8b7d',6,120);
-  rocks=[];haz=[];mines=[];walls=[];comets=[];cmarks=[];ev=null;ev2=null;rossi=null;bullets=[];goldEv=null;evWasBusy=0;fireT=0;
+  rocks=[];haz=[];mines=[];dream=[];walls=[];comets=[];cmarks=[];ev=null;ev2=null;rossi=null;bullets=[];goldEv=null;evWasBusy=0;fireT=0;
   if(kind==='peach')boss={kind,ph:'intro',pt:0,x:W/2,y:-150,ty:140,R:88,a1:2,a2:5,name:"Chloe's peach",col:'#ff7aa8',intro:4,
     wps:[[-46,-10],[46,-10],[-24,40],[24,40]].map(([dx,dy])=>({dx,dy,hp:15,max:15,fl:0})),lines:[['FIGHT WITH CHLOE','TO ENTER HER PEACH']]};
   else if(kind==='stef')boss={kind,ph:'intro',pt:0,x:W/2,y:-170,ty:96,spawnT:2,laneT:4,warn:0,lane:0,dir:1,name:'Stef HQ',col:'#ff7a1a',intro:5,
@@ -786,6 +786,75 @@ function updHole(b,dt){
   }
 }
 
+
+
+/* ---------- Victor's lucid dreams (zone 4): dream grenades, counting sheep, alarm clocks ---------- */
+function updateDream(dt){
+  if(zone===4&&!boss&&MD().zones){
+    grenT-=dt;if(grenT<=0){grenT=rnd(3.8,6);const n=zt>45&&Math.random()<.45?2:1;
+      for(let i=0;i<n;i++){const side=Math.floor(Math.random()*3),sx=side===0?rnd(40,W-40):side===1?-20:W+20,sy=side===0?-20:rnd(60,H*.45);
+        const tx=Math.max(50,Math.min(W-50,ship.x+rnd(-90,90)+(i?(Math.random()<.5?-120:120):0))),ty=Math.max(140,Math.min(H-60,ship.y+rnd(-110,40)));
+        dream.push({kind:'grenade',sx,sy,tx,ty,x:sx,y:sy,ph:'fly',pt:0,fly:.85,fuse:1.35,R:72,rot:0})}}
+    sheepT-=dt;if(sheepT<=0){sheepT=rnd(9,13);const left=Math.random()<.5,y=rnd(H*.38,H*.82),n=3+Math.floor(Math.random()*3),hsp=rnd(140,165);
+      for(let i=0;i<n;i++)dream.push({kind:'sheep',x:left?-30-i*58:W+30+i*58,y0:y,y,vx:(left?1:-1)*hsp,hp:i*.7,r:15,num:i+1});
+      toast('Counting sheep... 1, 2, 3...','#e9edf7')}
+    clockT-=dt;if(clockT<=0){clockT=rnd(5.5,8.5);dream.push({kind:'clock',x0:rnd(50,W-50),x:0,y:-24,vy:rnd(110,150),ph:rnd(0,6),amp:rnd(30,70),r:13,t:0})}
+  }
+  for(const d of dream){
+    if(d.kind==='grenade'){
+      d.pt+=dt;d.rot+=dt*9;
+      if(d.ph==='fly'){const k=Math.min(1,d.pt/d.fly);d.x=d.sx+(d.tx-d.sx)*k;d.y=d.sy+(d.ty-d.sy)*k-Math.sin(k*Math.PI)*90;if(k>=1){d.ph='fuse';d.pt=0}}
+      else if(d.ph==='fuse'){if(d.pt>=d.fuse){d.ph='boom';d.pt=0;shake=Math.max(shake,.3);
+        burst(d.x,d.y,'#ff7a1a',30,260);burst(d.x,d.y,'#ffd35a',24,200);burst(d.x,d.y,'#ffffff',10,140);
+        for(const r of rocks)if(Math.hypot(r.x-d.x,r.y-d.y)<d.R)r.dead=1;
+        if(Math.hypot(ship.x-d.x,ship.y-d.y)<d.R+ship.r*.4){if(shipHit('grenade',null))return}}}
+      else if(d.pt>.35)d.dead=1;
+    }else if(d.kind==='sheep'){
+      d.x+=d.vx*dt;d.hp+=dt*6;d.y=d.y0-Math.abs(Math.sin(d.hp))*26;
+      if(d.vx>0?d.x>W+60:d.x<-60)d.dead=1;
+      else if(Math.hypot(ship.x-d.x,ship.y-d.y)<d.r+ship.r*.6){if(shipHit('sheep',d))return}
+    }else{
+      d.t+=dt;d.y+=d.vy*dt;d.x=d.x0+Math.sin(d.t*2.2+d.ph)*d.amp;
+      if(d.y>H+30)d.dead=1;
+      else if(Math.hypot(ship.x-d.x,ship.y-d.y)<d.r+ship.r*.6){if(shipHit('clock',d))return}
+    }
+  }
+  dream=dream.filter(d=>!d.dead);
+}
+function drawDream(){
+  for(const d of dream){
+    cx.save();cx.translate(d.x,d.y);
+    if(d.kind==='grenade'){
+      if(d.ph==='fuse'){const k=d.pt/d.fuse,on=Math.floor(d.pt*(4+k*10))%2===0;
+        cx.fillStyle=`rgba(255,60,60,${on?.22:.1})`;cx.strokeStyle=`rgba(255,80,80,${.5+k*.5})`;cx.lineWidth=2;cx.setLineDash([8,6]);
+        cx.beginPath();cx.arc(0,0,d.R,0,Math.PI*2);cx.fill();cx.stroke();cx.setLineDash([]);
+        cx.strokeStyle='#ff3d3d';cx.lineWidth=3;cx.beginPath();cx.arc(0,0,d.R*k,0,Math.PI*2);cx.stroke()}
+      if(d.ph==='boom'){const k=d.pt/.35;cx.fillStyle=`rgba(255,200,90,${.8*(1-k)})`;cx.beginPath();cx.arc(0,0,d.R*(.6+k*.5),0,Math.PI*2);cx.fill()}
+      else{cx.rotate(d.ph==='fly'?d.rot:Math.sin(d.pt*30)*.15);
+        cx.fillStyle='#4f6b2a';cx.beginPath();cx.ellipse(0,2,9,11,0,0,Math.PI*2);cx.fill();
+        cx.strokeStyle='#36491c';cx.lineWidth=1.5;for(const yy of [-3,2,7]){cx.beginPath();cx.moveTo(-8,yy);cx.lineTo(8,yy);cx.stroke()}
+        cx.fillStyle='#8b90a0';cx.fillRect(-4,-13,8,5);cx.strokeStyle='#c9ced9';cx.lineWidth=2;cx.beginPath();cx.arc(6,-11,4,0,Math.PI*2);cx.stroke();
+        if(d.ph==='fuse'&&Math.random()<.7){cx.fillStyle='#ffd35a';cx.beginPath();cx.arc(0,-15,2+Math.random()*2,0,Math.PI*2);cx.fill()}}
+    }else if(d.kind==='sheep'){
+      if(d.vx<0)cx.scale(-1,1);
+      cx.fillStyle='#2a2a33';cx.fillRect(-9,6,3,9);cx.fillRect(6,6,3,9);
+      cx.fillStyle='#f4f4f8';for(const [bx,by,br] of [[-8,-2,8],[0,-5,9],[8,-2,8],[-4,4,8],[5,4,8]]){cx.beginPath();cx.arc(bx,by,br,0,Math.PI*2);cx.fill()}
+      cx.fillStyle='#2a2a33';cx.beginPath();cx.ellipse(16,-3,6,7,0,0,Math.PI*2);cx.fill();
+      cx.fillStyle='#ffffff';cx.beginPath();cx.arc(18,-5,1.6,0,Math.PI*2);cx.fill();
+      if(d.vx<0)cx.scale(-1,1);
+      cx.fillStyle='#ffd35a';cx.font='700 12px "Chakra Petch",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(String(d.num),0,-22);cx.textAlign='start';
+    }else{
+      cx.rotate(Math.sin(d.t*40)*.18);
+      cx.fillStyle='#c0392b';cx.beginPath();cx.arc(-9,-11,5,0,Math.PI*2);cx.arc(9,-11,5,0,Math.PI*2);cx.fill();
+      cx.fillStyle='#e74c3c';cx.beginPath();cx.arc(0,0,13,0,Math.PI*2);cx.fill();
+      cx.fillStyle='#fff8e1';cx.beginPath();cx.arc(0,0,10,0,Math.PI*2);cx.fill();
+      cx.strokeStyle='#222';cx.lineWidth=2;cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,-7);cx.moveTo(0,0);cx.lineTo(5,2);cx.stroke();
+      cx.rotate(-Math.sin(d.t*40)*.18);
+      if(Math.floor(d.t*3)%2===0){cx.fillStyle='#ffd35a';cx.font='700 11px "Chakra Petch",sans-serif';cx.textAlign='center';cx.fillText('RING!',0,-22);cx.textAlign='start'}
+    }
+    cx.restore();
+  }
+}
 
 /* ---------- boss 4: Luca the auditor (shoots audit questions, then shuts the dream down) ---------- */
 const AUDIT_Q=['RECEIPT?','SOURCE?','WHY?','SIGNED?','PROOF?','INVOICE?','APPROVED?','Q3 NUMBERS?','WHO OKAYED THIS?','ANY EVIDENCE?','IS THIS BOOKED?','VAT?'];
@@ -1217,7 +1286,7 @@ function update(dt){
   if(spawnT<=0){makeRock();if(zt>60&&Math.random()<.2&&!storm)makeRock();spawnT=Math.max(.3,.85-zt*.006)*rnd(.7,1.2)*(storm?1.8:1)*(rossi?2.2:1)}
   gemT-=dt;if(gemT<=0){gems.push({x:rnd(24,W-24),y:-14,vy:rnd(120,170),a:0});gemT=pl('lucky')?rnd(1.4,2.8):rnd(2.5,5)}
   shieldT-=dt;if(shieldT<=0&&!pl('dbl')&&!MD().oneLife){shields.push({x:rnd(30,W-30),y:-16,vy:130,a:0});shieldT=rnd(16,26)}
-  updateZoneHazards(dt);if(state!=='play')return;
+  updateZoneHazards(dt);if(state!=='play')return;updateDream(dt);if(state!=='play')return;
   }
 
   const slw=[0,.35,.55][pl('slow')];
@@ -1640,6 +1709,7 @@ function draw(){
   if(state!=='over')drawShip(ship.x,ship.y);
   cx.restore();
   drawDarkness();
+  drawDream();
   drawRossiFx();
   drawBossFx();
   drawHackFx();
