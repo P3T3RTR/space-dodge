@@ -77,7 +77,7 @@ canvas{display:block;width:100%;height:100%}
       <button class="freezebtn" id="freezeBtn" hidden>Freeze time</button>
       <div class="over" id="ovReady">
         <h2>Ready, pilot?</h2>
-        <p>Dodge the rocks, grab crystals, survive your friends' events and pick a perk every 20 seconds. In Story mode a boss waits at 3,500.</p>
+        <p>Dodge the rocks, grab crystals, survive your friends' events and pick a perk every 20 seconds. In Story mode a boss waits at 3,000.</p>
         <div class="modes" id="modePick"></div>
         <button class="go" id="startBtn">Launch</button>
         <div class="keys"><b>Arrows / WASD</b> to fly · <b>drag</b> on touch · <b>P</b> pause · <b>M</b> music · <b>Space</b> time freeze</div>
@@ -511,8 +511,8 @@ const ZONE={
 };
 const ZONE_TXT={2:["INSIDE CHLOE'S PEACH",'Tadpoles everywhere. Events are level 2.'],3:['BACK IN SPACE','Event combos, mines, laser walls, comets.'],4:["VICTOR'S LUCID DREAMS",'Only your headlight shows the way.'],5:['YOU WOKE UP','The map is back to normal.']};
 const ZCOL={2:'#ff7aa8',3:'#8fe6ff',4:'#b9a3ff',5:'#5ad1c4'};
-const BOSS_AT={1:{at:3500,kind:'peach'},2:{at:8000,kind:'stef'},3:{at:12000,kind:'hole'}};
-const WAKE_AT=16000;
+const BOSS_AT={1:{at:3000,kind:'peach'},2:{at:7000,kind:'stef'},3:{at:11000,kind:'hole'}};
+const WAKE_AT=17000;
 let zone=1,zt=0,st=0,boss=null,mines=[],walls=[],comets=[],cmarks=[],mineT=10,wallT=16,cometT=12,ev2=null,goldEv=null,toasts=[],freezeT=0,freezeUsed=0,runPerks=0,lastScore=0,darkFlash=0,flashT=4,zoneBanner=null;
 const Z=()=>ZONE[zone];
 const bgPeach=cx.createLinearGradient(0,0,0,H);bgPeach.addColorStop(0,'#2a0a33');bgPeach.addColorStop(1,'#7a1f5c');
