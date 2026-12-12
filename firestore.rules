@@ -2,15 +2,16 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // One document per player, named after their anonymous Firebase user id.
-    match /pilots/{uid} {
-      // Everyone can see the leaderboard.
-      allow read: if true;
+    // One leaderboard per game mode, one document per player (named after their anonymous Firebase user id).
+    match /{board}/{uid} {
+      // Everyone can see the leaderboards.
+      allow read: if board in ['pilots', 'pilots_classic', 'pilots_hardcore', 'pilots_rush'];
 
       // Players can only write their own entry, and only sensible values.
-      allow create, update: if request.auth != null
+      allow create, update: if board in ['pilots', 'pilots_classic', 'pilots_hardcore', 'pilots_rush']
+        && request.auth != null
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['callsign', 'best', 'runs', 'day', 'dayBest', 'at'])
+        && request.resource.data.keys().hasOnly(['callsign', 'best', 'runs', 'day', 'dayBest', 'at', 'badges', 'stats'])
         && request.resource.data.callsign is string
         && request.resource.data.callsign.size() <= 18
         && request.resource.data.best is int
@@ -23,7 +24,9 @@ service cloud.firestore {
         && request.resource.data.runs >= 0
         && request.resource.data.day is string
         && request.resource.data.day.size() <= 10
-        && request.resource.data.at is int;
+        && request.resource.data.at is int
+        && (!('badges' in request.resource.data) || (request.resource.data.badges is list && request.resource.data.badges.size() <= 12))
+        && (!('stats' in request.resource.data) || (request.resource.data.stats is map && request.resource.data.stats.size() <= 20));
 
       allow delete: if false;
     }
