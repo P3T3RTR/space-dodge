@@ -85,12 +85,29 @@ canvas{display:block;width:100%;height:100%}
 .buy{min-height:34px;padding:0 10px;font-size:13px;background:var(--gold);color:#06080f}
 .buy:disabled{background:#222a44;color:var(--dim);cursor:default}
 .fine{font-size:12px!important;max-width:40ch!important}
-.ch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#0f1424;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.ch b{font-family:"Chakra Petch",sans-serif;font-size:17px}
-.ch span{display:block;font-size:13px;color:var(--dim);line-height:1.35}
-.ch .rw{color:var(--gold);margin-top:3px}
-.ch .won{color:#3ddc84;font-weight:700}
-.ch.xm{border:2px solid #e23b3b;background:linear-gradient(135deg,#1d0b10,#0b1d12)}
+.rules{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:420px}
+.rules span{font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:#1b1220;border:1px solid #ff5a36;color:#ffd1c4}
+.bossl{grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px!important}
+.ch{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;align-content:start;text-align:left;background:#0f1424;color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:10px;min-height:0;font-weight:400}
+.ch:hover,.ch:focus-visible{border-color:var(--hot);background:#151b31}
+.ch canvas{width:44px;height:44px;grid-row:span 2;border-radius:10px;background:#0a0e1b}
+.ch b{font-family:"Chakra Petch",sans-serif;font-size:16px;line-height:1.1}
+.ch .st{font-size:12px;color:var(--gold);letter-spacing:1px}
+.ch .st i{font-style:normal;color:#3a4256}
+.ch .tip{grid-column:1/-1;font-size:12px;color:var(--dim);line-height:1.3}
+.ch .ft{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px}
+.ch .rw{font-size:12px;color:var(--gold);font-weight:600}
+.ch .tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#222a44;color:var(--dim);white-space:nowrap}
+.ch .tag.won{background:#123d26;color:#3ddc84}
+.ch .fight{position:absolute;top:8px;right:8px;font-size:11px;font-weight:700;color:#fff;background:var(--hot);border-radius:6px;padding:2px 7px}
+.ch.wide{grid-column:1/-1}
+.ch.xm{border-color:#e23b3b;background:linear-gradient(135deg,#2a0d14,#0b2414)}
+.ch.xm .fight{background:#e23b3b}
+.ch b{padding-right:58px}
+@media(max-width:560px){.bossl{grid-template-columns:minmax(0,1fr)!important}.ch .tip{font-size:12.5px}}
+.mode.bossmode{border-color:#e23b3b;background:linear-gradient(135deg,#2a0d14,#1b1220)}
+.mode.bossmode b{color:#ffb3a6}.mode.bossmode i{font-style:normal;color:#ff5a36}
+.mode.bossmode:hover,.mode.bossmode:focus-visible{border-color:#ff5a36;background:#33111a}
 .go.sm{min-height:40px;font-size:15px;padding:0 14px}
 </style>
 <header>
@@ -109,7 +126,7 @@ canvas{display:block;width:100%;height:100%}
         <p>Dodge the rocks, grab crystals, survive your friends' events and pick a perk every 20 seconds. In Story mode a boss waits at 3,000, and five bosses stand between you and Brazil.</p>
         <div class="modes" id="modePick"></div>
         <button class="go" id="startBtn">Launch</button>
-        <div class="hub"><span class="coins" id="coinCount">0</span><button class="ghost" id="hubMis">Missions</button><button class="ghost" id="hubShop">Shop</button><button class="ghost" id="hubBoss">Boss challenges</button></div>
+        <div class="hub"><span class="coins" id="coinCount">0</span><button class="ghost" id="hubMis">Missions</button><button class="ghost" id="hubShop">Shop</button></div>
         <div class="keys"><b>Arrows / WASD</b> to fly · <b>drag</b> on touch · <b>P</b> pause · <b>M</b> music · <b>Space</b> time freeze</div>
       </div>
       <div class="over perkover" id="ovPerk" hidden>
@@ -132,7 +149,8 @@ canvas{display:block;width:100%;height:100%}
       </div>
       <div class="over panel" id="ovBoss" hidden>
         <h2>Boss challenges</h2>
-        <p>One hit and you're out. No perks, no shields.</p>
+        <div class="rules"><span>One hit and you're out</span><span>No perks, no shields</span><span>Your ship fires by itself</span><span>Win = coins + rewards</span></div>
+        <p class="fine" id="bossProg"></p>
         <div class="bossl" id="bossList"></div>
         <button class="ghost backBtn">Back</button>
       </div>
@@ -558,8 +576,8 @@ const MODES={
   boss:    {name:'Boss challenge',coll:'',desc:'',perks:false,zones:false,gap:[999,999],first:1e9,oneLife:true},
   rush:    {name:'Event Rush',coll:'pilots_rush_s2', desc:'Events back to back.',                        perks:true, zones:true, gap:[.8,.8],first:3}
 };
-const MODE_IDS=['story','classic','hardcore','rush'];
-let MODE=MODES[ls.get('sd_mode')]?ls.get('sd_mode'):'story';
+const MODE_IDS=['story','classic','hardcore']; // Event Rush was replaced by the boss challenges tile
+let MODE=MODE_IDS.includes(ls.get('sd_mode'))?ls.get('sd_mode'):'story';
 const MD=()=>MODES[MODE];
 
 const ZONE={
@@ -668,8 +686,13 @@ function renderPilotExtras(){
 $('skins').addEventListener('click',e=>{const b=e.target.closest('.skin');if(!b||b.disabled)return;skin=b.dataset.s;ls.set('sd_skin',skin);renderPilotExtras()});
 
 /* ---------- mode picker ---------- */
-function renderModes(){$('modePick').innerHTML=MODE_IDS.map(id=>`<button class="mode" data-m="${id}" aria-pressed="${id===MODE}"><b>${MODES[id].name}</b><span>${MODES[id].desc}</span></button>`).join('')}
-$('modePick').addEventListener('click',e=>{const b=e.target.closest('.mode');if(!b)return;MODE=b.dataset.m;ls.set('sd_mode',MODE);renderModes();setBoardMode(MODE)});
+function renderModes(){
+  const won=typeof CHALLENGES!=='undefined'?CHALLENGES.filter(c=>meta.ch[c.id]).length+' of '+CHALLENGES.length+' won':'';
+  $('modePick').innerHTML=MODE_IDS.map(id=>`<button class="mode" data-m="${id}" aria-pressed="${id===MODE}"><b>${MODES[id].name}</b><span>${MODES[id].desc}</span></button>`).join('')
+    +`<button class="mode bossmode" data-m="bosses"><b>Boss challenges <i>&rsaquo;</i></b><span>Hard one-hit boss fights for coins and skins${won?' · '+won:''}</span></button>`}
+$('modePick').addEventListener('click',e=>{const b=e.target.closest('.mode');if(!b)return;
+  if(b.dataset.m==='bosses'){renderBossList();show('ovBoss');$('pauseBtn').hidden=true;return}
+  MODE=b.dataset.m;ls.set('sd_mode',MODE);renderModes();setBoardMode(MODE)});
 
 /* ---------- missions ---------- */
 const MT={
@@ -768,9 +791,36 @@ const CHALLENGES=[
   {id:'xmas', name:'Christmas Chaos',boss:['xmas'], zones:[1],hp:1,  hard:1,   reward:600, skin:'xmas',xmas:1,desc:"Santa has gone rogue: exploding presents, snowballs, reindeer stampedes and icicle rain. Unlocks the Christmas skin."}
 ];
 let CH=null,chRetry=null,HARD=1,HPM=1,chPrevMode='story';
+const CH_INFO={
+  peach:{stars:2,tip:'Shoot its 4 weak spots, dodge pits and juice.'},
+  stef: {stars:3,tip:'Break the 3 garage doors. Watch the truck lanes.'},
+  hole: {stars:3,tip:'Shoot the 4 orbiting stars. Ring gaps face down.'},
+  luca: {stars:4,tip:'Crack both lenses, then the clipboard.'},
+  sec:  {stars:4,tip:'Shoot both guards and the metal detector.'},
+  gaunt:{stars:5,tip:'Peach, Stef HQ, black hole and Luca back to back.'},
+  xmas: {stars:5,tip:"Shoot the gift sack, Santa and Rudolph's nose."}
+};
+function drawBossIcon(c,id){
+  const g=c.getContext('2d');g.clearRect(0,0,44,44);g.save();g.translate(22,22);
+  const circ=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()};
+  if(id==='peach'){circ(0,2,15,'#ff9a76');circ(-5,-2,8,'#ffb48a');g.fillStyle='#3faa4f';g.beginPath();g.ellipse(6,-14,7,3,-.5,0,Math.PI*2);g.fill()}
+  else if(id==='stef'){g.fillStyle='#3a4256';g.fillRect(-18,-12,36,26);g.fillStyle='#9aa3b8';for(const x of [-15,-4,7])g.fillRect(x,0,8,12);g.fillStyle='#ff7a1a';g.font='700 8px sans-serif';g.textAlign='center';g.fillText('STEF',0,-4)}
+  else if(id==='hole'){g.strokeStyle='#ffbe78';g.lineWidth=3;g.beginPath();g.ellipse(0,0,19,7,0,0,Math.PI*2);g.stroke();circ(0,0,9,'#000');g.strokeStyle='#ffdcb4';g.lineWidth=1;g.beginPath();g.arc(0,0,9.5,0,Math.PI*2);g.stroke();circ(-17,-8,2.5,'#ffd35a')}
+  else if(id==='luca'){circ(0,2,14,'#e7b48f');g.fillStyle='#3a2a1e';g.beginPath();g.arc(0,-2,14,Math.PI*1.08,Math.PI*1.92);g.fill();g.strokeStyle='#111';g.lineWidth=2;g.strokeRect(-11,-1,9,7);g.strokeRect(2,-1,9,7);g.beginPath();g.moveTo(-2,2);g.lineTo(2,2);g.stroke();g.strokeStyle='#7a3b2a';g.beginPath();g.moveTo(-4,11);g.lineTo(4,11);g.stroke()}
+  else if(id==='sec'){g.fillStyle='#8b97a8';g.fillRect(-13,-14,5,28);g.fillRect(8,-14,5,28);g.fillRect(-13,-17,26,5);circ(0,-14,2.5,'#ff3d3d');g.fillStyle='#ffd35a';g.fillRect(-4,4,8,10)}
+  else if(id==='gaunt'){for(const [x,y,col] of [[-9,-8,'#ff9a76'],[9,-8,'#ff7a1a'],[-9,9,'#b9a3ff'],[9,9,'#e8c46a']])circ(x,y,7,col);g.fillStyle='#ffd35a';g.font='700 9px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('x4',0,0.5)}
+  else if(id==='xmas'){g.fillStyle='#c8202c';g.beginPath();g.moveTo(-14,8);g.lineTo(14,8);g.lineTo(9,-16);g.closePath();g.fill();g.fillStyle='#ffffff';g.fillRect(-16,6,32,6);circ(9,-16,4,'#ffffff');for(const [x,y] of [[-15,-14],[15,-4],[-6,-18]])circ(x,y,1.4,'#cfe3f5')}
+  g.restore();
+}
 function renderBossList(){
-  $('bossList').innerHTML=CHALLENGES.map(c=>{const w=meta.ch[c.id]||0;
-    return `<div class="ch${c.xmas?' xm':''}"><div><b>${c.name}</b>${w?' <small class="won">Won x'+w+'</small>':''}<span>${c.desc}</span><span class="rw">${w?'Replay: '+Math.round(c.reward/4)+' coins':'First win: '+c.reward+' coins'}${c.skin?' + '+(SKINS.find(s=>s.id===c.skin)||{}).name+' skin':''}</span></div><button class="go sm" data-c="${c.id}">Fight</button></div>`}).join('');
+  const done=CHALLENGES.filter(c=>meta.ch[c.id]).length;
+  $('bossProg').textContent='Won '+done+' of '+CHALLENGES.length+'. First wins pay the full reward, replays pay a quarter.';
+  $('bossList').innerHTML=CHALLENGES.map(c=>{const w=meta.ch[c.id]||0,I=CH_INFO[c.id]||{stars:3,tip:''},sk=c.skin?(SKINS.find(s=>s.id===c.skin)||{}).name:'';
+    const stars='★'.repeat(I.stars)+'<i>'+'★'.repeat(5-I.stars)+'</i>';
+    const rw=(w?Math.round(c.reward/4):c.reward)+' coins'+(sk&&!w?' + '+sk+' skin':'');
+    return `<button class="ch${c.xmas?' xm':''}${c.id==='gaunt'||c.xmas?' wide':''}" data-c="${c.id}" aria-label="Fight ${esc(c.name)}"><canvas width="44" height="44" data-i="${c.id}"></canvas><b>${c.name}</b><span class="st" title="Difficulty">${stars}</span><span class="tip">${I.tip}</span><span class="ft"><span class="rw">${rw}</span><span class="tag${w?' won':''}">${w?'Won x'+w:'Not won yet'}</span></span><span class="fight">FIGHT</span></button>`}).join('');
+  document.querySelectorAll('#bossList canvas').forEach(c=>drawBossIcon(c,c.dataset.i));
+  renderModes();
 }
 function startChallenge(id){
   const c=CHALLENGES.find(x=>x.id===id);if(!c)return;
@@ -815,13 +865,13 @@ function renderHub(){
 const hubOpen=()=>!$('ovMis').hidden||!$('ovShop').hidden||!$('ovBoss').hidden;
 $('hubMis').onclick=()=>{renderHub();show('ovMis')};
 $('hubShop').onclick=()=>{show('ovShop');renderShop()};
-$('hubBoss').onclick=()=>{renderBossList();show('ovBoss')};
+
 document.querySelectorAll('.backBtn').forEach(b=>b.onclick=()=>{show('ovReady');$('pauseBtn').hidden=true});
 $('shopTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;shopTab=b.dataset.t;renderShop()});
 $('shopGrid').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||b.disabled)return;
   if(b.dataset.a==='buy')buy(b.dataset.k,b.dataset.id,+b.dataset.p);
   else{if(b.dataset.k==='skin'){skin=b.dataset.id;ls.set('sd_skin',skin)}else{meta.trail=b.dataset.id;saveMeta()}renderPilotExtras();renderShop()}});
-$('bossList').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b)startChallenge(b.dataset.c)});
+$('bossList').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)startChallenge(b.dataset.c)});
 
 function resetExtra(){
   zone=1;zt=0;st=0;boss=null;mines=[];dream=[];grenT=rnd(4,6);sheepT=rnd(8,11);clockT=rnd(5,8);walls=[];comets=[];cmarks=[];mineT=rnd(8,12);wallT=rnd(14,18);cometT=rnd(10,14);
@@ -2305,11 +2355,14 @@ function draw(){
   // HUD
   if(state==='play'||state==='paused'||state==='perk'){
     drawPerkHud();
+    if(CH){cx.font='700 20px "Chakra Petch",sans-serif';cx.fillStyle='#eef2ff';cx.textBaseline='top';cx.fillText(CH.name,16,14);
+      cx.font='600 13px Inter,sans-serif';cx.fillStyle='#ff9a7a';cx.fillText((CH.boss.length>1?'Boss '+Math.min(CH.idx+1,CH.boss.length)+' of '+CH.boss.length+' · ':'')+'One hit = out · '+t.toFixed(1)+'s',16,40);drawBanner()}
+    else{
     cx.font='700 28px "Chakra Petch",sans-serif';cx.fillStyle='#eef2ff';cx.textBaseline='top';cx.fillText(hacked()?Array.from(String(score),()=>'0123456789#$%&'[Math.floor(Math.random()*14)]).join(''):score.toLocaleString(),16,14);
     cx.font='500 14px Inter,sans-serif';cx.fillStyle='#8e98bb';cx.fillText(t.toFixed(1)+'s',16,46);
     const target=board==='day'?myDay():meBy[MODE].best;
     if(target>0){cx.fillStyle=score>target?'#ffd35a':'#8e98bb';cx.fillText((score>target?'Beating ':'Best ')+target.toLocaleString(),70,46)}
-    drawBanner();
+    drawBanner();}
     drawExtraHud();
   }
 }
@@ -2349,7 +2402,7 @@ $('tabAll').onclick=()=>setTab('all');$('tabDay').onclick=()=>setTab('day');
 function renderModeTabs(){$('modeTabs').innerHTML=MODE_IDS.map(m=>`<button role="tab" data-m="${m}" aria-selected="${m===boardMode}">${MODES[m].name}</button>`).join('')}
 function setBoardMode(m){boardMode=m;renderModeTabs();renderBoard();renderStats()}
 $('modeTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setBoardMode(b.dataset.m)});
-renderModes();renderModeTabs();renderStats();renderBoard();renderPilotExtras();renderHub();
+renderModes();renderModeTabs();renderStats();renderBoard();renderPilotExtras();renderHub();renderBossList();
 
 function saveLocal(m){const x=meBy[m];ls.set(lsk(m,'best'),x.best);ls.set(lsk(m,'runs'),x.runs);ls.set(lsk(m,'day'),x.day);ls.set(lsk(m,'dayBest'),x.dayBest);ls.set('sd_name',callsign)}
 function pushMe(m){
