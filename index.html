@@ -220,7 +220,7 @@ const EVENTS=[
 ];
 const POOL=EVENTS.filter(e=>e.on);
 const MAX_PLANES=3;
-const KILLER={peach:"Chloe's peach",pit:'a peach pit',juice:'a splash of peach juice',hole:'the black hole',shard:'a star shard',ring:'a gravity wave',mine:'a homing mine',wall:'a laser wall',comet:'a comet',dad:'Dad',worker:"one of Rossi's workers",wrench:'a flying wrench',truck:"Rossi's truck",mom:'Vanessa',code:"a chunk of Cedric's code",rock:'an asteroid',nado:'a shitnado',plane:'an ASL plane',moto:"Matthias' motorbike",bert:'Bert sprinting after a critter',hack:"a chunk of Cedric's code",booger:'a booger comet',disco:'a disco ball'};
+const KILLER={peach:"Chloe's peach",pit:'a peach pit',juice:'a splash of peach juice',hole:'the black hole',luca:'Luca the auditor',audit:'an audit question',shard:'a star shard',ring:'a gravity wave',mine:'a homing mine',wall:'a laser wall',comet:'a comet',dad:'Dad',worker:"one of Rossi's workers",wrench:'a flying wrench',truck:"Rossi's truck",mom:'Vanessa',code:"a chunk of Cedric's code",rock:'an asteroid',nado:'a shitnado',plane:'an ASL plane',moto:"Matthias' motorbike",bert:'Bert sprinting after a critter',hack:"a chunk of Cedric's code",booger:'a booger comet',disco:'a disco ball'};
 const EV_GAP_MIN=5,EV_GAP_MAX=10; // quiet break between events, in seconds
 const EV_EVERY=15,EV_HAZ_START=3.2,EV_HAZ_LEN=6.5;
 
@@ -439,7 +439,7 @@ function updatePerks(dt){
     if(b.slip&&!b.dead){ // Rossi's pink slips also break event hazards
       for(const h of haz){if(h.dead)continue;if(Math.hypot(b.x-h.x,b.y-h.y)<(h.r||14)+6){
         if(h.kind==='worker'){if(h.hp>0&&h.phase==='fight'){h.hp--;h.flash=.12;b.dead=1;if(!h.hp){h.phase='ko';h.pt=0;bonus+=CREW_BONUS}}}
-        else if(['nado','plane','code','booger','disco','wrench','pit','juice','shard'].includes(h.kind)){h.dead=1;b.dead=1;burst(h.x,h.y,'#ff9ec4',12,160)}
+        else if(['nado','plane','code','booger','disco','wrench','pit','juice','shard','audit'].includes(h.kind)){h.dead=1;b.dead=1;burst(h.x,h.y,'#ff9ec4',12,160)}
         if(b.dead)break}}
       if(!b.dead)for(const m of mines.concat(comets))if(!m.dead&&Math.hypot(b.x-m.x,b.y-m.y)<m.r+6){m.dead=1;b.dead=1;burst(m.x,m.y,'#ff9ec4',12,160);break}
     }
@@ -511,7 +511,7 @@ const ZONE={
 };
 const ZONE_TXT={2:["INSIDE CHLOE'S PEACH",'Tadpoles everywhere. Events are level 2.'],3:['BACK IN SPACE','Event combos, mines, laser walls, comets.'],4:["VICTOR'S LUCID DREAMS",'Only your headlight shows the way.'],5:['YOU WOKE UP','The map is back to normal.']};
 const ZCOL={2:'#ff7aa8',3:'#8fe6ff',4:'#b9a3ff',5:'#5ad1c4'};
-const BOSS_AT={1:{at:3000,kind:'peach'},2:{at:7000,kind:'stef'},3:{at:11000,kind:'hole'}};
+const BOSS_AT={1:{at:3000,kind:'peach'},2:{at:7000,kind:'stef'},3:{at:11000,kind:'hole'},4:{at:17000,kind:'luca'}};
 const WAKE_AT=17000;
 let zone=1,zt=0,st=0,boss=null,mines=[],walls=[],comets=[],cmarks=[],mineT=10,wallT=16,cometT=12,ev2=null,goldEv=null,toasts=[],freezeT=0,freezeUsed=0,runPerks=0,lastScore=0,darkFlash=0,flashT=4,zoneBanner=null;
 const Z=()=>ZONE[zone];
@@ -530,6 +530,7 @@ const BADGES=[
   {id:'peach', ab:'PE', col:'#ff9a76',name:"Beat Chloe's peach",           ok:s=>(s.peach||0)>=1},
   {id:'stef',  ab:'ST', col:'#ff7a1a',name:'Beat Stef HQ',                 ok:s=>(s.stef||0)>=1},
   {id:'hole',  ab:'BH', col:'#b9a3ff',name:'Beat the black hole',          ok:s=>(s.hole||0)>=1},
+  {id:'luca',  ab:'AU', col:'#e8c46a',name:"Passed Luca's audit",          ok:s=>(s.luca||0)>=1},
   {id:'awake', ab:'WK', col:'#5ad1c4',name:"Woke up from Victor's dreams", ok:s=>(s.awake||0)>=1},
   {id:'gold5', ab:'G5', col:'#ffd35a',name:'Survived 5 golden events',     ok:s=>(s.golden||0)>=5}
 ];
@@ -686,16 +687,18 @@ function startBoss(kind){
     wps:[[-46,-10],[46,-10],[-24,40],[24,40]].map(([dx,dy])=>({dx,dy,hp:15,max:15,fl:0})),lines:[['FIGHT WITH CHLOE','TO ENTER HER PEACH']]};
   else if(kind==='stef')boss={kind,ph:'intro',pt:0,x:W/2,y:-170,ty:96,spawnT:2,laneT:4,warn:0,lane:0,dir:1,name:'Stef HQ',col:'#ff7a1a',intro:5,
     wps:[-130,0,130].map(dx=>({dx,dy:46,hp:24,max:24,fl:0,open:0})),lines:[['TAKE THE STEF TRUCK','TO GET BACK TO SPACE'],["FIGHT WITH ROSSI'S EMPLOYEES",'TO RETURN TO SPACE AND',"ESCAPE CHLOE'S PEACH"]]};
+  else if(kind==='luca')boss={kind,ph:'intro',pt:0,x:W/2,y:-160,ty:150,qT:1.6,fanT:4.5,name:'Luca the auditor',col:'#e8c46a',intro:5,
+    wps:[[-24,-8],[24,-8],[0,92]].map(([dx,dy])=>({dx,dy,hp:16,max:16,fl:0})),lines:[['LUCA IS AUDITING THIS DREAM'],['HE DECIDED TO SHUT IT DOWN']]};
   else boss={kind:'hole',ph:'intro',pt:0,x:W/2,y:200,size:0,spin:0,ringT:3,shardT:2.4,rings:[],name:'The black hole',col:'#b9a3ff',intro:4,
     wps:[0,1,2,3].map(i=>({ang:i*Math.PI/2,hp:14,max:14,fl:0})),lines:[['DEFEAT THE BLACK HOLE',"TO ENTER VICTOR'S",'LUCID DREAMS']]};
 }
 const bossHpLeft=()=>boss.wps.reduce((a,w)=>a+Math.max(0,w.hp),0),bossHpMax=()=>boss.wps.reduce((a,w)=>a+w.max,0);
-function wpPos(w){if(boss.kind==='hole'){const a=w.ang+boss.spin;return{x:boss.x+Math.cos(a)*112,y:boss.y+Math.sin(a)*62}}return{x:boss.x+w.dx,y:boss.y+w.dy}}
+function wpPos(w){if(boss.kind==='luca'&&w===boss.wps[2])return{x:boss.x+44,y:boss.y+w.dy};if(boss.kind==='hole'){const a=w.ang+boss.spin;return{x:boss.x+Math.cos(a)*112,y:boss.y+Math.sin(a)*62}}return{x:boss.x+w.dx,y:boss.y+w.dy}}
 function bossHit(x,y){ // a player shot at (x,y): damage a weak point if it hits one
   if(!boss||boss.ph!=='fight')return false;
   for(const w of boss.wps){
     if(w.hp<=0)continue;const p=wpPos(w);
-    const on=boss.kind==='stef'?(Math.abs(x-p.x)<36&&Math.abs(y-p.y)<28):Math.hypot(x-p.x,y-p.y)<17;
+    const on=boss.kind==='stef'?(Math.abs(x-p.x)<36&&Math.abs(y-p.y)<28):boss.kind==='luca'&&w===boss.wps[2]?(Math.abs(x-p.x)<30&&Math.abs(y-p.y)<38):Math.hypot(x-p.x,y-p.y)<(boss.kind==='luca'?19:17);
     if(on){w.hp--;w.fl=.1;burst(x,y,boss.col,5,120);if(w.hp<=0){burst(p.x,p.y,boss.col,30,240);burst(p.x,p.y,'#ffffff',12,160);shake=.3}return true}
   }
   if(boss.kind==='stef'&&y<boss.y+72&&Math.abs(x-boss.x)<200)return true;
@@ -712,7 +715,7 @@ function updateBoss(dt){
     bullets=bullets.filter(s=>!s.dead);pshots=pshots.filter(s=>!s.dead);
     if(bossHpLeft()<=0){b.ph='dying';b.pt=0;for(const h of haz)if(h.kind==='worker'&&h.hp>0)h.phase='flee'}
   }
-  if(b.kind==='peach')updPeach(b,dt);else if(b.kind==='stef')updStef(b,dt);else updHole(b,dt);
+  if(b.kind==='peach')updPeach(b,dt);else if(b.kind==='stef')updStef(b,dt);else if(b.kind==='luca')updLuca(b,dt);else updHole(b,dt);
 }
 function bossDone(next,key){
   boss=null;bullets=[];haz=[];bonus+=300;bump(key);
@@ -781,6 +784,64 @@ function updHole(b,dt){
     const k=Math.min(1,b.pt/1.5);ship.x=b.sx+(b.x-b.sx)*k*k;ship.y=b.sy+(b.y-b.sy)*k*k;ship.vx=ship.vy=0;b.suck=k;
     if(b.pt>=2)bossDone(4,'hole');
   }
+}
+
+
+/* ---------- boss 4: Luca the auditor (shoots audit questions, then shuts the dream down) ---------- */
+const AUDIT_Q=['RECEIPT?','SOURCE?','WHY?','SIGNED?','PROOF?','INVOICE?','APPROVED?','Q3 NUMBERS?','WHO OKAYED THIS?','ANY EVIDENCE?','IS THIS BOOKED?','VAT?'];
+function auditQ(x,y,a,sp){haz.push({kind:'audit',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:11,a:0,q:AUDIT_Q[Math.floor(Math.random()*AUDIT_Q.length)]})}
+function updLuca(b,dt){
+  if(b.ph==='intro'){b.y+=(b.ty-b.y)*Math.min(1,dt*1.4);if(b.pt>=b.intro){b.ph='fight';b.pt=0}return}
+  if(b.ph==='fight'){
+    b.x=W/2+Math.sin(b.pt*.6)*85;b.y=b.ty+Math.sin(b.pt*1.1)*10;
+    const rage=bossHpLeft()<bossHpMax()*.5?.75:1;
+    b.qT-=dt;if(b.qT<=0){b.qT=1.5*rage;const ox=b.x+44,oy=b.y+80;auditQ(ox,oy,Math.atan2(ship.y-oy,ship.x-ox),205)}
+    b.fanT-=dt;if(b.fanT<=0){b.fanT=5*rage;for(let i=0;i<5;i++)auditQ(b.x,b.y+60,Math.PI*(.3+.4*i/4),165);toast('"I have a few questions..."','#e8c46a')}
+    if(Math.hypot(ship.x-b.x,ship.y-b.y)<62+ship.r*.5)shipHit('luca',null);
+  }else if(b.ph==='dying'){
+    if(Math.random()<.5)burst(b.x+rnd(-60,60),b.y+rnd(-60,90),Math.random()<.5?'#e8c46a':'#ffffff',8,160);shake=.15;
+    if(b.pt>1.6){b.ph='exit';b.pt=0;toast('Audit passed. Dream shut down. Waking up...','#5ad1c4')}
+  }else{ // the dream shuts down: everything fades to white
+    if(b.pt>=2)bossDone(5,'luca');
+  }
+}
+function drawLuca(b){
+  cx.save();cx.translate(b.x,b.y);
+  const dead=b.ph==='exit';if(dead)cx.globalAlpha=Math.max(0,1-b.pt);
+  // suit + shirt + tie
+  cx.fillStyle='#2b3550';cx.beginPath();cx.moveTo(-70,130);cx.quadraticCurveTo(-66,58,0,52);cx.quadraticCurveTo(66,58,70,130);cx.closePath();cx.fill();
+  cx.fillStyle='#e9edf7';cx.beginPath();cx.moveTo(-16,54);cx.lineTo(16,54);cx.lineTo(0,96);cx.closePath();cx.fill();
+  cx.fillStyle='#c0392b';cx.beginPath();cx.moveTo(-5,58);cx.lineTo(5,58);cx.lineTo(7,92);cx.lineTo(0,100);cx.lineTo(-7,92);cx.closePath();cx.fill();
+  // neck + head
+  cx.fillStyle='#e7b48f';cx.fillRect(-12,36,24,20);
+  cx.beginPath();cx.ellipse(0,0,46,52,0,0,Math.PI*2);cx.fill();
+  cx.beginPath();cx.ellipse(-46,4,7,11,0,0,Math.PI*2);cx.ellipse(46,4,7,11,0,0,Math.PI*2);cx.fill();
+  // short hair (buzz cut on top)
+  cx.fillStyle='#3a2a1e';cx.beginPath();cx.moveTo(-45,-12);cx.quadraticCurveTo(-48,-58,0,-56);cx.quadraticCurveTo(48,-58,45,-12);cx.quadraticCurveTo(40,-34,0,-36);cx.quadraticCurveTo(-40,-34,-45,-12);cx.fill();
+  // glasses (the two lenses are weak points)
+  for(const w of b.wps.slice(0,2)){
+    const cr=w.hp<=0;
+    cx.fillStyle=w.fl>0?'#ffffff':cr?'rgba(30,30,40,.85)':'rgba(170,220,255,.45)';
+    cx.beginPath();cx.roundRect?cx.roundRect(w.dx-17,w.dy-12,34,24,7):cx.rect(w.dx-17,w.dy-12,34,24);cx.fill();
+    cx.strokeStyle='#111';cx.lineWidth=3.5;cx.stroke();
+    if(cr){cx.strokeStyle='#ddd';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(w.dx-10,w.dy-9);cx.lineTo(w.dx+2,w.dy+1);cx.lineTo(w.dx-3,w.dy+10);cx.moveTo(w.dx+2,w.dy+1);cx.lineTo(w.dx+12,w.dy-4);cx.stroke()}
+    else{cx.fillStyle='#1b1b22';cx.beginPath();cx.arc(w.dx+Math.max(-5,Math.min(5,(ship.x-b.x)/40)),w.dy+3,3.5,0,Math.PI*2);cx.fill()}
+  }
+  cx.strokeStyle='#111';cx.lineWidth=3.5;cx.beginPath();cx.moveTo(-7,-10);cx.quadraticCurveTo(0,-15,7,-10);cx.moveTo(-41,-10);cx.lineTo(-46,-4);cx.moveTo(41,-10);cx.lineTo(46,-4);cx.stroke();
+  // stern mouth
+  cx.strokeStyle='#7a3b2a';cx.lineWidth=3;cx.beginPath();cx.moveTo(-14,26);cx.lineTo(14,24);cx.stroke();
+  // clipboard (third weak point)
+  const c=b.wps[2];
+  if(c.hp>0){
+    cx.fillStyle='#8a5a2b';cx.fillRect(c.dx-30+44,c.dy-36,60,74);
+    cx.fillStyle=c.fl>0?'#ffffff':'#f4f1e6';cx.fillRect(c.dx-25+44,c.dy-28,50,62);
+    cx.fillStyle='#9aa3b8';cx.fillRect(c.dx-10+44,c.dy-40,20,9);
+    cx.fillStyle='#c0392b';cx.font='700 11px "Chakra Petch",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('AUDIT',c.dx+44,c.dy-18);
+    cx.fillStyle='#55607a';for(let i=0;i<4;i++)cx.fillRect(c.dx-18+44,c.dy-6+i*10,36,2.5);cx.textAlign='start';
+  }
+  // hp rings
+  if(b.ph==='fight')for(const w of b.wps){if(w.hp<=0)continue;const p=wpPos(w);cx.strokeStyle='#fff3c4';cx.lineWidth=2;cx.beginPath();cx.arc(p.x-b.x,p.y-b.y,w===c?42:22,-Math.PI/2,-Math.PI/2+Math.PI*2*w.hp/w.max);cx.stroke()}
+  cx.restore();
 }
 
 /* ---------- drawing for zones, bosses and the extra HUD ---------- */
@@ -869,7 +930,7 @@ function drawHole(b){
     cx.strokeStyle='#fff3c4';cx.lineWidth=2;cx.beginPath();cx.arc(p.x,p.y,18,-Math.PI/2,-Math.PI/2+Math.PI*2*w.hp/w.max);cx.stroke();
   }
 }
-function drawBossBody(){if(!boss)return;if(boss.kind==='peach')drawPeach(boss);else if(boss.kind==='stef')drawStef(boss);else drawHole(boss)}
+function drawBossBody(){if(!boss)return;if(boss.kind==='peach')drawPeach(boss);else if(boss.kind==='stef')drawStef(boss);else if(boss.kind==='luca')drawLuca(boss);else drawHole(boss)}
 function bigBanner(lines,col,alpha){
   if(alpha<=0)return;
   cx.save();cx.globalAlpha=Math.min(1,alpha);
@@ -905,7 +966,7 @@ function drawBossFx(){
   if(b.ph==='intro'){const gi=b.lines.length>1&&b.pt>b.intro/2?1:0,seg=b.lines.length>1?b.intro/2:b.intro,lt=b.pt-gi*seg;bigBanner(b.lines[gi],b.col,Math.min(lt*3,(seg-lt)*2.5))}
   if(b.ph==='exit'){
     const k=b.kind==='stef'?Math.max(0,Math.min(1,(b.rx-W*.6)/(W*.6))):Math.min(1,b.pt/1.8);
-    cx.fillStyle=b.kind==='peach'?`rgba(255,140,190,${k})`:b.kind==='hole'?`rgba(0,0,0,${k})`:`rgba(10,14,30,${k})`;cx.fillRect(0,0,W,H);
+    cx.fillStyle=b.kind==='peach'?`rgba(255,140,190,${k})`:b.kind==='luca'?`rgba(255,255,255,${k})`:b.kind==='hole'?`rgba(0,0,0,${k})`:`rgba(10,14,30,${k})`;cx.fillRect(0,0,W,H);
   }
 }
 const dk=document.createElement('canvas');dk.width=W;dk.height=H;const dkx=dk.getContext('2d');
@@ -1246,6 +1307,7 @@ function drawHaz(h){
   cx.save();cx.translate(h.x,h.y);
   if(h.kind==='pit'){cx.rotate(h.a*6);cx.fillStyle='#8a4b2a';cx.beginPath();cx.ellipse(0,0,7,9,0,0,Math.PI*2);cx.fill();cx.strokeStyle='#5c2f17';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,-8);cx.quadraticCurveTo(3,0,0,8);cx.stroke();cx.restore();return}
   if(h.kind==='juice'){cx.fillStyle='rgba(255,170,120,.92)';cx.beginPath();cx.arc(0,0,6,0,Math.PI*2);cx.fill();cx.fillStyle='rgba(255,255,255,.6)';cx.beginPath();cx.arc(-2,-2,2,0,Math.PI*2);cx.fill();cx.restore();return}
+  if(h.kind==='audit'){cx.font='700 11px "Chakra Petch",sans-serif';const tw=cx.measureText(h.q).width+14;cx.fillStyle='#fff8e1';cx.strokeStyle='#c0392b';cx.lineWidth=2;cx.beginPath();cx.roundRect?cx.roundRect(-tw/2,-10,tw,20,8):cx.rect(-tw/2,-10,tw,20);cx.fill();cx.stroke();cx.beginPath();cx.moveTo(-4,10);cx.lineTo(0,16);cx.lineTo(4,10);cx.fill();cx.fillStyle='#c0392b';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(h.q,0,1);cx.textAlign='start';cx.restore();return}
   if(h.kind==='shard'){cx.rotate(h.a*8);cx.fillStyle='#ffd35a';cx.beginPath();for(let i=0;i<8;i++){const rr=i%2?3:8,an=i*Math.PI/4;cx.lineTo(Math.cos(an)*rr,Math.sin(an)*rr)}cx.closePath();cx.fill();cx.restore();return}
   if(h.kind==='bert'){
     cx.restore();drawBert(h);return;
