@@ -187,6 +187,7 @@ const EVENTS=[
 const POOL=EVENTS.filter(e=>e.on);
 const MAX_PLANES=3;
 const KILLER={worker:"one of Rossi's workers",wrench:'a flying wrench',truck:"Rossi's truck",mom:'Vanessa',code:"a chunk of Cedric's code",rock:'an asteroid',nado:'a shitnado',plane:'an ASL plane',moto:"Matthias' motorbike",bert:'Bert sprinting after a critter',hack:"a chunk of Cedric's code",booger:'a booger comet',disco:'a disco ball'};
+const EV_GAP_MIN=5,EV_GAP_MAX=10; // quiet break between events, in seconds
 const EV_EVERY=15,EV_HAZ_START=3.2,EV_HAZ_LEN=6.5;
 
 /* ---------- Matthias' motorbike: enter -> slip -> slide (9 s) -> exit ---------- */
@@ -330,7 +331,7 @@ function updateShots(dt){
 }
 
 /* ---------- game state ---------- */
-let motoSent=0,rossiSent=0;
+let motoSent=0,rossiSent=0,evWasBusy=0;
 /* ---------- perks: every 20 s pick 1 of 3 random perks ---------- */
 const PERK_EVERY=20;
 const PERKS=[
@@ -401,7 +402,7 @@ let state='ready',ship,rocks,gems,shields,parts,haz,t,spawnT,gemT,shieldT,bonus,
 function reset(){
   ship={x:W/2,y:H-90,vx:0,vy:0,r:13,shield:0,inv:0};
   rocks=[];gems=[];shields=[];parts=[];haz=[];t=0;spawnT=.6;gemT=3;shieldT=14;bonus=0;score=0;shake=0;flash=0;
-  evT=EV_EVERY;ev=null;evClock=0;evIdx=0;hazT=0;killer='rock';perks={};lives=0;perkT=0;pshots=[];frontT=0;sideT=0;shgenT=0;crystals=0;bullets=[];pops=[];rossi=null;fireT=0;
+  evT=EV_EVERY;evWasBusy=0;ev=null;evClock=0;evIdx=0;hazT=0;killer='rock';perks={};lives=0;perkT=0;pshots=[];frontT=0;sideT=0;shgenT=0;crystals=0;bullets=[];pops=[];rossi=null;fireT=0;
 }
 function spawnHaz(kind){
   if(kind==='rossi')return;
@@ -581,9 +582,14 @@ function update(dt){
   updatePerks(dt);if(state!=='play')return;
 
   // special events
-  evT-=dt;
-  if(evT<=0&&!ev&&!rossi&&!haz.some(h=>h.kind==='moto'||h.kind==='bert'||h.kind==='mom')){ // a new event waits until the bike, Bert or Vanessa has left
-ev=POOL[Math.floor(Math.random()*POOL.length)];evIdx++;evClock=0;evT=EV_EVERY;motoSent=0;rossiSent=0;if(ev.silent){spawnMom();ev=null}}
+  // the next event comes 5-10 s after the previous one has fully finished (banner gone, all its hazards off screen)
+  const evBusy=!!(ev||rossi||haz.length);
+  if(evBusy)evWasBusy=1;
+  else{
+    if(evWasBusy){evWasBusy=0;evT=rnd(EV_GAP_MIN,EV_GAP_MAX)}
+    evT-=dt;
+    if(evT<=0){ev=POOL[Math.floor(Math.random()*POOL.length)];evIdx++;evClock=0;motoSent=0;rossiSent=0;if(ev.silent){spawnMom();ev=null}}
+  }
   if(ev){
     evClock+=dt;
     if(evClock>=EV_HAZ_START&&evClock<EV_HAZ_START+EV_HAZ_LEN){
@@ -608,7 +614,7 @@ ev=POOL[Math.floor(Math.random()*POOL.length)];evIdx++;evClock=0;evT=EV_EVERY;mo
     if(h.kind==='booger'&&Math.random()<.5)parts.push({x:h.x,y:h.y,vx:-h.vx*.1,vy:-h.vy*.1,life:.35,max:.35,col:'#9be37a'});
   }
   for(const h of haz)if(h.x>0&&h.x<W&&h.y>0&&h.y<H)h.in=1;
-  haz=haz.filter(h=>h.kind==='bert'||h.kind==='mom'||h.kind==='worker'||h.kind==='truck'?!h.gone:h.kind==='moto'?!(h.phase==='exit'&&h.y<-140):h.kind==='plane'?(!h.in||h.x>-60&&h.x<W+60&&h.y>-60&&h.y<H+60):(h.y<H+40&&h.x>-40&&h.x<W+40));
+  haz=haz.filter(h=>h.kind==='bert'||h.kind==='mom'||h.kind==='worker'||h.kind==='truck'?!h.gone:h.kind==='moto'?!(h.phase==='exit'&&h.y<-140):h.kind==='plane'?(!h.in||h.x>-60&&h.x<W+60&&h.y>-60&&h.y<H+60):(h.y<H+40&&h.y>-90&&h.x>-40&&h.x<W+40));
 
   // spawning (fewer rocks while a storm is on, so it stays survivable)
   spawnT-=dt;
