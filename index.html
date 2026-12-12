@@ -123,7 +123,7 @@ canvas{display:block;width:100%;height:100%}
       <button class="freezebtn" id="freezeBtn" hidden>Freeze time</button>
       <div class="over" id="ovReady">
         <h2>Ready, pilot?</h2>
-        <p>Dodge the rocks, grab crystals, survive your friends' events and pick a perk every 20 seconds. In Story mode a boss waits at 3,000, and five bosses stand between you and Brazil.</p>
+        <p>Dodge the rocks, grab crystals, survive your friends' events and pick a perk every 50 seconds. Your perks stay with you through every zone. In Story mode a boss waits at 3,000, and five bosses stand between you and Brazil.</p>
         <div class="modes" id="modePick"></div>
         <button class="go" id="startBtn">Launch</button>
         <div class="hub"><span class="coins" id="coinCount">0</span><button class="ghost" id="hubMis">Missions</button><button class="ghost" id="hubShop">Shop</button></div>
@@ -131,7 +131,7 @@ canvas{display:block;width:100%;height:100%}
       </div>
       <div class="over perkover" id="ovPerk" hidden>
         <h2>Pick a perk</h2>
-        <p class="sub">A new pick every 20 seconds. Press <b>1</b>, <b>2</b> or <b>3</b>, or tap a card.</p>
+        <p class="sub">A new pick every 50 seconds. You keep your perks in every zone. Press <b>1</b>, <b>2</b> or <b>3</b>, or tap a card.</p>
         <div class="perks" id="perkCards"></div>
       </div>
       <div class="over panel" id="ovMis" hidden>
@@ -444,8 +444,8 @@ function updateShots(dt){
 
 /* ---------- game state ---------- */
 let motoSent=0,rossiSent=0,evWasBusy=0;
-/* ---------- perks: every 20 s pick 1 of 3 random perks ---------- */
-const PERK_EVERY=20;
+/* ---------- perks: every 50 s pick 1 of 3 random perks; they last the whole run ---------- */
+const PERK_EVERY=50;
 const PERKS=[
   {id:'front', name:'Front cannon',    max:3,col:'#8fe6ff',desc:l=>l===1?'Auto-fires forward. Breaks asteroids only.':l===2?'Front cannon fires faster.':'Double shot, even faster.'},
   {id:'side',  name:'Side cannons',    max:3,col:'#b9a3ff',desc:l=>l===1?'Auto-fires left and right. Breaks asteroids only.':'Side cannons fire faster.'},
@@ -496,7 +496,7 @@ function takePerk(i){
 }
 document.getElementById('perkCards').addEventListener('click',e=>{const b=e.target.closest('.perk');if(b)takePerk(+b.dataset.i)});
 function updatePerks(dt){
-  // perk pick every 20 s
+  // perk pick every 50 s
   if(!boss)perkT+=dt;
   if(perkT>=PERK_EVERY&&MD().perks){perkT=0;if(offerPerks()){state='perk';document.getElementById('ovPerk').hidden=false;document.getElementById('pauseBtn').hidden=true;keys.clear();ptr=null;return}}
   // front cannon
@@ -917,7 +917,7 @@ function shipHit(kind,r){
 /* ---------- zones ---------- */
 function enterZone(z){
   zone=z;zt=0;
-  if(z!==5){perks={};lives=0;ship.r=13;$('freezeBtn').hidden=true;toast('New zone: your perks are gone','#8e98bb')}
+  if(z!==5&&Object.keys(perks).length)toast('New zone: you keep your perks','#5ad1c4')
   ship.x=W/2;ship.y=H-90;ship.vx=ship.vy=0;ship.inv=2;
   rocks=[];haz=[];mines=[];dream=[];grenT=rnd(4,6);sheepT=rnd(8,11);clockT=rnd(5,8);walls=[];comets=[];cmarks=[];pshots=[];bullets=[];ev=null;ev2=null;rossi=null;goldEv=null;evWasBusy=0;
   evT=Math.min(MD().first,8);spawnT=1;
