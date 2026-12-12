@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // One document per player, named after their anonymous Firebase user id.
+    match /pilots/{uid} {
+      // Everyone can see the leaderboard.
+      allow read: if true;
+
+      // Players can only write their own entry, and only sensible values.
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['callsign', 'best', 'runs', 'day', 'dayBest', 'at'])
+        && request.resource.data.callsign is string
+        && request.resource.data.callsign.size() <= 18
+        && request.resource.data.best is int
+        && request.resource.data.best >= 0
+        && request.resource.data.best < 10000000
+        && request.resource.data.dayBest is int
+        && request.resource.data.dayBest >= 0
+        && request.resource.data.dayBest <= request.resource.data.best
+        && request.resource.data.runs is int
+        && request.resource.data.runs >= 0
+        && request.resource.data.day is string
+        && request.resource.data.day.size() <= 10
+        && request.resource.data.at is int;
+
+      allow delete: if false;
+    }
+  }
+}
