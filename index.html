@@ -315,7 +315,7 @@ function updateShots(dt){
 }
 
 /* ---------- game state ---------- */
-let motoSent=0;
+let motoSent=0,rossiSent=0;
 let bullets=[],pops=[],rossi=null,fireT=0;
 let state='ready',ship,rocks,gems,shields,parts,haz,t,spawnT,gemT,shieldT,bonus,score,shake,flash,evT,ev,evClock,evIdx,hazT,killer;
 function reset(){
@@ -500,7 +500,7 @@ function update(dt){
   // special events
   evT-=dt;
   if(evT<=0&&!ev&&!rossi&&!haz.some(h=>h.kind==='moto'||h.kind==='bert'||h.kind==='mom')){ // a new event waits until the bike, Bert or Vanessa has left
-ev=POOL[Math.floor(Math.random()*POOL.length)];evIdx++;evClock=0;evT=EV_EVERY;motoSent=0;if(ev.silent){spawnMom();ev=null}}
+ev=POOL[Math.floor(Math.random()*POOL.length)];evIdx++;evClock=0;evT=EV_EVERY;motoSent=0;rossiSent=0;if(ev.silent){spawnMom();ev=null}}
   if(ev){
     evClock+=dt;
     if(evClock>=EV_HAZ_START&&evClock<EV_HAZ_START+EV_HAZ_LEN){
@@ -509,7 +509,7 @@ ev=POOL[Math.floor(Math.random()*POOL.length)];evIdx++;evClock=0;evT=EV_EVERY;mo
     }
     if(evClock>=EV_HAZ_START+EV_HAZ_LEN)ev=null;
   }
-  if(ev&&ev.kind==='rossi'&&evClock>=EV_HAZ_START&&!rossi&&!ev.started){ev.started=1;startRossi()}
+  if(ev&&ev.kind==='rossi'&&evClock>=EV_HAZ_START&&!rossi&&!rossiSent){rossiSent=1;startRossi()}
   if(rossi)updateRossi(dt);
   const storm=ev&&evClock>=EV_HAZ_START;
   for(const h of haz){
